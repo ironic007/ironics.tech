@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Submission record — Fiqri Haikal · ironics.tech</title>
+<meta name="description" content="A complete, honest recap of Fiqri Haikal's bug bounty and coordinated disclosure submissions, November–December 2026. Programs anonymized until reports are public.">
+<meta name="theme-color" content="#05070f">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#05070f;--panel:#0b0f1e;--line:rgba(148,170,255,.16);
+  --text:#f4f6ff;--muted:#a7b0cc;--faint:#6f7aa0;
+  --violet:#8b5cf6;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--red:#fb7185;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:rgba(139,92,246,.45)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;border-radius:8px}
+.serif{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;letter-spacing:-.01em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 26px}
+@keyframes rise{from{opacity:0;transform:translateY(28px) scale(.985)}to{opacity:1;transform:none}}
+.rise{animation:rise 1s var(--ease) both}
+.d1{animation-delay:.12s}.d2{animation-delay:.26s}.d3{animation-delay:.42s}
+.reveal{opacity:0;transform:translateY(32px) scale(.99);transition:opacity .95s var(--ease),transform .95s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+  .rise,.reveal{animation:none;transition:none;opacity:1;transform:none}
+  html{scroll-behavior:auto}
+}
+nav{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:50;
+  display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;
+  background:rgba(10,13,26,.62);border:1px solid rgba(148,170,255,.22);
+  backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
+  box-shadow:0 18px 44px rgba(0,0,0,.45);max-width:calc(100vw - 28px)}
+.logo{display:flex;align-items:center;gap:9px;font-weight:850;letter-spacing:.14em;text-decoration:none;font-size:13px;padding:6px 12px 6px 8px;white-space:nowrap}
+.logo i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--violet),var(--cyan));display:grid;place-items:center;color:#fff;font-style:normal;font-size:14px}
+.logo span{background:linear-gradient(92deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav-links{display:flex;gap:2px;align-items:center}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:13.5px;font-weight:650;padding:8px 14px;border-radius:999px;transition:color .35s var(--ease),background .35s var(--ease)}
+.nav-links a:hover{color:var(--text);background:rgba(255,255,255,.07)}
+.nav-links a[aria-current]{color:var(--text);background:rgba(139,92,246,.22)}
+.nav-links a.cta{background:linear-gradient(92deg,var(--violet),#2563eb);color:#fff}
+@media(max-width:640px){.nav-links a:not(.cta):not([aria-current]){display:none}}
+
+header{padding:170px 22px 30px;text-align:center;position:relative;
+  background:
+    radial-gradient(760px 520px at 8% 10%,rgba(139,92,246,.24),transparent 62%),
+    radial-gradient(760px 520px at 94% 16%,rgba(34,211,238,.18),transparent 62%),
+    linear-gradient(rgba(120,150,255,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(120,150,255,.055) 1px,transparent 1px);
+  background-size:auto,auto,54px 54px,54px 54px}
+.tag{font-size:11px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:var(--cyan)}
+h1{margin:18px 0 0;font-size:clamp(52px,10vw,118px);line-height:.98;letter-spacing:-.045em;font-weight:900}
+h1 .serif{background:linear-gradient(92deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{margin:30px auto 0;max-width:680px;color:var(--muted);font-size:clamp(16px,2.4vw,19px);line-height:1.65}
+.lede .serif{color:var(--text);font-size:1.1em}
+.asof{margin-top:20px;color:var(--faint);font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:700}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:64px auto 0;max-width:1080px;text-align:left}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{border:1px solid var(--line);border-radius:24px;padding:28px;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel);
+  transition:border-color .45s var(--ease),transform .6s var(--ease)}
+.stat:hover{border-color:rgba(139,92,246,.5);transform:translateY(-3px)}
+.stat .n{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:800;color:var(--cyan);letter-spacing:.16em;text-transform:uppercase}
+.stat .big{font-size:clamp(44px,6vw,64px);font-weight:900;letter-spacing:-.04em;line-height:1.05;margin:10px 0 8px;
+  background:linear-gradient(92deg,#c4b5fd,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.55}
+
+section{padding:90px 0 10px}
+h2{font-size:clamp(36px,6vw,60px);letter-spacing:-.035em;margin:16px 0 14px;font-weight:880;line-height:1.02}
+h2 .serif{background:linear-gradient(92deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:17px;margin:0 0 44px;max-width:640px;line-height:1.65}
+
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:900px){.cards{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel);padding:32px;
+  transition:border-color .45s var(--ease),transform .6s var(--ease)}
+.card:hover{border-color:rgba(34,211,238,.45);transform:translateY(-3px)}
+.card.wide{grid-column:1/-1}
+@media(max-width:640px){.card{padding:24px}}
+.card-top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.card h3{margin:0;font-size:25px;letter-spacing:-.02em;line-height:1.2}
+.card .count{font-family:ui-monospace,Menlo,monospace;color:var(--cyan);font-size:13px;font-weight:800;letter-spacing:.1em;white-space:nowrap;padding-top:5px}
+.card p{color:var(--muted);font-size:15.5px;line-height:1.65;margin:14px 0 0}
+.card p strong{color:var(--text)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{font-size:12px;font-weight:750;letter-spacing:.06em;border-radius:999px;padding:7px 13px;border:1px solid var(--line);color:var(--muted)}
+.chip.wait{color:var(--amber);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.06)}
+.chip.credit{color:var(--green);border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.06)}
+.chip.closed{color:var(--faint)}
+.chip.fix{color:#c4b5fd;border-color:rgba(139,92,246,.5);background:rgba(139,92,246,.08)}
+
+.timeline{border-left:1px solid var(--line);margin:10px 0 0 8px;padding:0;list-style:none}
+.timeline li{position:relative;padding:0 0 34px 34px}
+.timeline li:last-child{padding-bottom:6px}
+.timeline li::before{content:"";position:absolute;left:-7px;top:6px;width:13px;height:13px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--cyan)}
+.timeline .when{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+.timeline h3{margin:8px 0 6px;font-size:21px;letter-spacing:-.015em}
+.timeline p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.65;max-width:720px}
+
+.note{border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.05);border-radius:26px;padding:34px;margin-top:20px}
+@media(max-width:640px){.note{padding:24px}}
+.note h3{margin:0 0 10px;font-size:24px;letter-spacing:-.02em}
+.note p{margin:0;color:var(--muted);font-size:16px;line-height:1.7;max-width:780px}
+.note p strong{color:var(--text)}
+.note .serif{color:var(--text);font-size:1.08em}
+
+.cta{text-align:center;padding:130px 22px 60px;position:relative;
+  background:
+    radial-gradient(700px 460px at 12% 20%,rgba(139,92,246,.22),transparent 62%),
+    radial-gradient(700px 460px at 90% 30%,rgba(34,211,238,.16),transparent 62%)}
+.cta h2{font-size:clamp(42px,8vw,96px);margin:0;line-height:1.0}
+.cta p{color:var(--muted);margin:26px auto 42px;font-size:17px;max-width:540px;line-height:1.65}
+.mail{display:inline-block;font-size:clamp(19px,3.6vw,30px);font-weight:800;letter-spacing:-.01em;text-decoration:none;
+  background:linear-gradient(92deg,#c4b5fd,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent;
+  border-bottom:2px solid rgba(139,92,246,.45);padding-bottom:6px;transition:transform .5s var(--ease),border-color .4s var(--ease)}
+.mail:hover{transform:translateY(-2px);border-color:var(--cyan)}
+footer{border-top:1px solid var(--line);margin-top:90px;padding:28px 0 44px;color:var(--faint);font-size:13.5px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;text-align:left}
+footer a{color:var(--muted);text-decoration:none;transition:color .35s var(--ease)}
+footer a:hover{color:var(--cyan)}
+</style>
+</head>
+<body>
+
+<nav aria-label="Main">
+  <a class="logo" href="index.html"><i aria-hidden="true">✓</i>IRONICS<span>.TECH</span></a>
+  <div class="nav-links">
+    <a href="index.html#about">About</a>
+    <a href="proof.html" aria-current="page">Proof</a>
+    <a href="index.html#work">Work</a>
+    <a class="cta" href="index.html#contact">Contact</a>
+  </div>
+</nav>
+
+<main>
+  <header>
+    <span class="tag rise">Submission record</span>
+    <h1 class="rise d1">Every report.<br><span class="serif">Nothing inflated.</span></h1>
+    <p class="lede rise d2">A complete recap of my bug bounty and coordinated-disclosure submissions. Programs stay <span class="serif">anonymized</span> until their reports are public, and no exploitation detail appears here — only what was sent, what was fixed, and what is still waiting.</p>
+    <p class="asof rise d3">As of 16 December 2026</p>
+
+    <div class="stats">
+      <div class="stat rise d1"><span class="n">Reports sent</span><div class="big">68+</div><p>across two reporting tracks, plus one follow-up — every one with a local, reproducible proof</p></div>
+      <div class="stat rise d2"><span class="n">Identical fixes</span><div class="big">3</div><p>verified in the next SDK release, matching the suggested fix exactly</p></div>
+      <div class="stat rise d2"><span class="n">Advisory credits</span><div class="big">2</div><p>reporter credits accepted by upstream maintainers</p></div>
+      <div class="stat rise d3"><span class="n">Paid so far</span><div class="big">$0</div><p>honestly — assessment is still pending where it matters most</p></div>
+    </div>
+  </header>
+
+  <section>
+    <div class="wrap">
+      <span class="tag reveal">By program</span>
+      <h2 class="reveal">Where the reports<br><span class="serif">actually went.</span></h2>
+      <p class="sub reveal">Anonymized by category while reports are non-public. Statuses are exactly as they stand today.</p>
+
+      <div class="cards">
+        <article class="card wide reveal">
+          <div class="card-top"><h3>Bitcoin payment platform</h3><span class="count">68+ REPORTS · 2 TRACKS</span></div>
+          <p>The main body of work: a systematic sweep of one platform's SDK, settlers, and verifier, hunting <strong>unbound authorization</strong> — approvals, quotes, and proofs that claim one thing while settling another. The primary track holds <strong>40 confirmed reports plus one follow-up</strong>; a second track adds roughly 28 more.</p>
+          <p>Three fixes shipped in the next SDK release <strong>identical to the suggested fix</strong>, several more landed partially, and a set of residuals remains open on retest. That proves the reports were read and acted on. It does not yet prove payment — assessment is still pending, and nothing has been paid.</p>
+          <div class="chips"><span class="chip wait">Awaiting assessment</span><span class="chip fix">3 identical fixes verified</span><span class="chip">Several partial fixes</span><span class="chip">Residuals still open</span><span class="chip closed">$0 paid so far</span></div>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-top"><h3>DeFi lending protocol</h3><span class="count">1 REPORT · CANTINA</span></div>
+          <p>A manager and interest delegate that survive a trove NFT transfer, leaving the old manager able to act on the new owner's position. Shipped with a Foundry proof of concept, <strong>3 tests passing</strong>, claimed at Medium severity.</p>
+          <div class="chips"><span class="chip wait">Awaiting triage</span><span class="chip">Medium claimed</span><span class="chip">PoC: 3 passed</span></div>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-top"><h3>Open-source observability SDK (Go)</h3><span class="count">2 ADVISORIES</span></div>
+          <p>One advisory — span attributes bypassing a configured length limit, Moderate 6.9 — was <strong>accepted and credited</strong> to me as reporter. A second, on credential headers leaking across redirects, was confirmed correct but a duplicate of an earlier private advisory; credited as well. Credit only, no bounty in this project.</p>
+          <div class="chips"><span class="chip credit">Credit accepted</span><span class="chip">Moderate 6.9</span><span class="chip closed">1 duplicate, credited</span><span class="chip closed">No bounty program</span></div>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-top"><h3>Container registry (upstream)</h3><span class="count">2 ADVISORIES</span></div>
+          <p>One draft advisory, Moderate 5.9, with my <strong>reporter credit accepted</strong>, awaiting publication. A second was closed as intended design — with the documentation error behind it acknowledged, and credit accepted there too.</p>
+          <div class="chips"><span class="chip wait">Awaiting publication</span><span class="chip credit">Credit accepted</span><span class="chip closed">1 closed: intended design</span></div>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-top"><h3>Major social platform</h3><span class="count">1 REPORT</span></div>
+          <p>Submitted 23 November 2026 and still in the queue. No verdict yet, in either direction.</p>
+          <div class="chips"><span class="chip wait">Awaiting triage</span><span class="chip">Since 23 Nov 2026</span></div>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-top"><h3>Indonesian crypto exchange</h3><span class="count">1 REPORT</span></div>
+          <p>Closed with no bounty: the exposed material was assessed as known, non-production, and without customer impact. Accepted as closed — the finding was reported in good faith, the verdict stands.</p>
+          <div class="chips"><span class="chip closed">Closed</span><span class="chip closed">No bounty</span></div>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-top"><h3>ACME client library</h3><span class="count">1 ADVISORY</span></div>
+          <p>Closed as not a CVE, most likely a duplicate of an already-public issue. Not argued, not resubmitted.</p>
+          <div class="chips"><span class="chip closed">Closed: not a CVE</span><span class="chip closed">Likely duplicate</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <span class="tag reveal">Timeline</span>
+      <h2 class="reveal">November to<br><span class="serif">December 2026.</span></h2>
+      <p class="sub reveal">Six weeks, one habit: read the system, bind every claim to evidence, send proof.</p>
+      <ul class="timeline">
+        <li class="reveal">
+          <span class="when">November 2026</span>
+          <h3>First submissions</h3>
+          <p>A report to a major social platform goes in on 23 November and enters triage. The Bitcoin payment platform sweep begins, mapping how approvals, quotes, and proofs bind — or fail to.</p>
+        </li>
+        <li class="reveal">
+          <span class="when">Early December 2026</span>
+          <h3>The sweep, in waves</h3>
+          <p>Reports go out in tested waves across two tracks. A follow-up ties the first wave together. The next SDK release ships fixes — three of them identical to the suggestion.</p>
+        </li>
+        <li class="reveal">
+          <span class="when">Mid December 2026</span>
+          <h3>Advisories and verdicts</h3>
+          <p>Upstream advisories land: reporter credits accepted on an observability SDK and a container registry. A DeFi lending report with a passing Foundry proof enters triage. Two reports close without bounty, recorded here as plainly as the wins.</p>
+        </li>
+        <li class="reveal">
+          <span class="when">16 December 2026</span>
+          <h3>Where it stands</h3>
+          <p>68+ reports sent, 3 identical fixes verified, 2 advisory credits accepted, $0 paid so far. The largest assessment is still pending.</p>
+        </li>
+      </ul>
+
+      <div class="note reveal">
+        <h3>An honest note</h3>
+        <p>This page is a <strong>submission record, not a payment claim</strong>. Fixes and credits prove the work was real; they do not prove it will be paid. When a report is accepted and paid, the receipts go here — amounts and dates untouched, program names and report IDs blurred, the way it should be done. Until then: <span class="serif">the record stands on its own.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cta" id="contact">
+    <h2 class="reveal">Building a system<br><span class="serif">people trust?</span></h2>
+    <p class="reveal">Security audits of critical systems, and research collaboration. One email away.</p>
+    <a class="mail reveal" href="mailto:fiqri@ironics.tech?subject=Audit%20%2F%20research%20collaboration">fiqri@ironics.tech</a>
+    <div class="wrap">
+      <footer>
+        <span>Fiqri Haikal · ironics.tech</span>
+        <span><a href="index.html">Home</a> · <a href="proof.html">Proof</a> · <a href="https://github.com/ironic007">github.com/ironic007</a> · <a href="https://id.linkedin.com/in/fqrihkal">LinkedIn</a></span>
+      </footer>
+    </div>
+  </div>
+</main>
+
+<script>
+(function(){
+  var els=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    els.forEach(function(el){el.classList.add('in');});return;
+  }
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}
+    });
+  },{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+  els.forEach(function(el){io.observe(el);});
+})();
+</script>
+</body>
+</html>
