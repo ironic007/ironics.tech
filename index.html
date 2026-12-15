@@ -5,90 +5,341 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ironics — VeriBind security auditing for payment SDKs</title>
 <meta name="description" content="VeriBind detects unbound authorization flaws in crypto and payment SDKs. Every finding ships with a reproducible proof of concept and negative controls.">
+<meta name="theme-color" content="#0b0e13">
 <style>
-:root{color-scheme:dark;--bg:#0b0e13;--panel:#121722;--line:#232b3a;--text:#e8ecf3;--muted:#9aa7ba;--accent:#7ee2a8;--accent2:#8ab8ff}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#16263d,transparent),var(--bg);color:var(--text)}
-.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 64px}
-nav{display:flex;justify-content:space-between;align-items:center;padding:8px 0 28px}
-.logo{font-weight:800;letter-spacing:.14em}.logo span{color:var(--accent)}
-nav a{color:var(--muted);text-decoration:none;margin-left:20px;font-size:14px}
-.hero{padding:36px 0 24px}
-.kicker{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
-h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:14px 0}
-h1 em{color:var(--accent2);font-style:normal}
-.lede{color:var(--muted);font-size:18px;line-height:1.6;max-width:720px}
-.cta{display:inline-block;margin-top:22px;background:var(--accent);color:#08130c;font-weight:700;padding:13px 20px;border-radius:10px;text-decoration:none}
-.cta.alt{background:transparent;color:var(--text);border:1px solid var(--line);margin-left:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:36px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
-.card h3{margin:0 0 8px}.card p{color:var(--muted);line-height:1.55;margin:0}
-.num{font-size:34px;font-weight:800;color:var(--accent)}
-section{margin-top:44px}h2{font-size:26px}
-ol{color:var(--muted);line-height:1.8}
-code{background:#0a0d12;border:1px solid var(--line);border-radius:8px;padding:2px 7px;color:var(--accent)}
-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:14px}
+:root{
+  color-scheme:dark;
+  --bg:#0a0d12; --bg2:#0e131c; --panel:#121826; --panel2:#161e2f;
+  --line:#263148; --line2:#33415e;
+  --text:#f2f5fa; --muted:#b7c2d4; --faint:#8fa0b8;
+  --accent:#7ee2a8; --accent-ink:#062315; --blue:#9cc2ff; --red:#ff9d9d; --amber:#ffd38a;
+  --radius:16px; --max:1120px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:
+  radial-gradient(1000px 520px at 85% -10%,rgba(59,110,190,.28),transparent 60%),
+  radial-gradient(800px 460px at -10% 12%,rgba(46,160,110,.16),transparent 55%),
+  linear-gradient(180deg,var(--bg2),var(--bg) 420px);
+  color:var(--text);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
+.skip{position:absolute;left:-9999px;top:0;background:var(--accent);color:var(--accent-ink);padding:10px 16px;font-weight:700;z-index:20}
+.skip:focus{left:12px;top:12px}
+
+/* Nav */
+header{position:sticky;top:0;z-index:10;background:rgba(10,13,18,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;color:var(--text);text-decoration:none}
+.logo .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#3ecf8e 55%,#2b9fd8);display:grid;place-items:center;color:#04240f;font-size:15px;letter-spacing:0}
+.logo span{color:var(--accent)}
+.navlinks{display:flex;gap:22px;align-items:center}
+.navlinks a{color:var(--muted);text-decoration:none;font-size:14.5px;font-weight:550}
+.navlinks a:hover{color:var(--text)}
+.nav-cta{background:var(--accent);color:var(--accent-ink)!important;font-weight:750;padding:9px 16px;border-radius:10px}
+@media(max-width:640px){.navlinks a:not(.nav-cta){display:none}.nav-cta{white-space:nowrap;padding:8px 13px;font-size:13.5px}.logo{letter-spacing:.08em}}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;padding:64px 0 40px}
+@media(max-width:900px){.hero{grid-template-columns:1fr;padding:42px 0 24px}}
+.kicker{display:inline-flex;align-items:center;gap:8px;color:var(--accent);border:1px solid rgba(126,226,168,.4);background:rgba(126,226,168,.08);border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+.kicker::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+h1{font-size:clamp(36px,5.4vw,58px);line-height:1.06;letter-spacing:-.02em;margin:20px 0 18px}
+h1 em{font-style:normal;color:var(--blue)}
+.lede{color:var(--muted);font-size:18px;line-height:1.65;max-width:620px;margin:0}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-block;background:var(--accent);color:var(--accent-ink);font-weight:750;padding:13px 22px;border-radius:12px;text-decoration:none;border:1px solid transparent;cursor:pointer;font-size:15.5px}
+.btn:hover{background:#93ecba}
+.btn.alt{background:transparent;color:var(--text);border-color:var(--line2)}
+.btn.alt:hover{border-color:var(--faint)}
+.hero-note{color:var(--faint);font-size:13.5px;margin-top:16px}
+
+/* Binding diagram panel */
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;border-bottom:1px solid var(--line);font-size:13px;color:var(--faint);letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#2c3850}.dots i:first-child{background:#e0655f}.dots i:nth-child(2){background:#e0b45f}.dots i:nth-child(3){background:#5fc98a}
+.bind{padding:20px 18px 8px}
+.bind-row{display:grid;grid-template-columns:1fr 34px 1fr;align-items:center;gap:6px;margin-bottom:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.bind-row .cell{background:#0a0f18;border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bind-row .cell small{display:block;color:var(--faint);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.link-ico{text-align:center;font-weight:800}
+.ok{color:var(--accent)} .bad{color:var(--red)}
+.cell.bad-cell{border-color:rgba(255,157,157,.55)}
+.verdict{margin:6px 18px 18px;border:1px solid rgba(255,157,157,.45);background:rgba(255,120,120,.08);color:#ffc9c9;border-radius:12px;padding:13px 16px;font-size:14.5px}
+.verdict strong{color:var(--red)}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:34px 0 8px}
+@media(max-width:760px){.stats{grid-template-columns:1fr}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+.stat .num{font-size:42px;font-weight:850;letter-spacing:-.02em;color:var(--accent);line-height:1}
+.stat h3{margin:12px 0 6px;font-size:16.5px}
+.stat p{color:var(--muted);margin:0;font-size:14.5px}
+
+section{padding:52px 0 8px}
+.sec-kicker{color:var(--accent);font-size:12.5px;font-weight:750;letter-spacing:.15em;text-transform:uppercase}
+h2{font-size:clamp(26px,3.4vw,36px);letter-spacing:-.015em;margin:10px 0 12px;line-height:1.15}
+.sec-lede{color:var(--muted);font-size:17px;max-width:720px;margin:0 0 26px}
+
+/* Demo */
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.demo-grid{grid-template-columns:1fr}}
+.demo-card{padding:20px}
+.preset-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.preset-row .btn{padding:10px 16px;font-size:14.5px}
+textarea{width:100%;background:#0a0f18;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.55;resize:vertical}
+label.field{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+.result{white-space:pre-wrap;word-break:break-word;background:#0a0f18;border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--muted);line-height:1.65;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;min-height:180px;margin:0}
+.result.fail{border-color:rgba(255,157,157,.55);color:#ffd7d7}
+.result.pass{border-color:rgba(126,226,168,.55);color:#d6f5e3}
+.demo-note{color:var(--faint);font-size:13.5px;margin-top:14px}
+
+/* Features / steps */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:860px){.grid3{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+.card .ico{width:40px;height:40px;border-radius:11px;background:rgba(126,226,168,.1);border:1px solid rgba(126,226,168,.35);display:grid;place-items:center;color:var(--accent);font-weight:850;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:17px}
+.card p{color:var(--muted);margin:0;font-size:15px}
+code{background:#0a0f18;border:1px solid var(--line);border-radius:7px;padding:2px 7px;color:var(--accent);font-size:.92em}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;counter-reset:step}
+@media(max-width:960px){.steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.steps{grid-template-columns:1fr}}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;position:relative}
+.step::before{counter-increment:step;content:counter(step);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:850;margin-bottom:13px}
+.step h3{margin:0 0 7px;font-size:16px}
+.step p{color:var(--muted);margin:0;font-size:14.5px}
+.flaw-line{margin-top:22px;color:var(--muted);font-size:16.5px;max-width:820px}
+
+/* Track record */
+.record{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.record{grid-template-columns:1fr}}
+.record .card p{font-size:15.5px}
+.tag{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:3px 10px;margin-bottom:12px}
+.tag.blue{background:var(--blue)}
+
+/* FAQ */
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:700;font-size:16px}
+details p{color:var(--muted);margin:12px 0 2px}
+
+/* CTA + footer */
+.cta-band{margin:56px 0 0;background:linear-gradient(135deg,rgba(46,160,110,.18),rgba(59,110,190,.16));border:1px solid var(--line2);border-radius:20px;padding:40px 34px;text-align:center}
+.cta-band h2{margin-top:0}
+.cta-band p{color:var(--muted);max-width:620px;margin:0 auto 24px;font-size:16.5px}
+footer{margin-top:56px;border-top:1px solid var(--line);padding:26px 0 40px;color:var(--faint);font-size:14px}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a{color:var(--muted);text-decoration:none}
+footer a:hover{color:var(--text)}
 </style>
 </head>
 <body>
-<div class="wrap">
-<nav><div class="logo">IRONICS<span>.TECH</span></div><div><a href="#how">How it works</a><a href="#proof">Proof</a><a href="#contact">Contact</a></div></nav>
-<div class="hero">
-<div class="kicker">VeriBind by Ironics</div>
-<h1>Your SDK signed the quote.<br>Did it bind <em>what it approved?</em></h1>
-<p class="lede">VeriBind is a security auditing tool for crypto and payment SDKs that detects unbound authorization flaws: quotes, orders, and payment proofs that are not cryptographically tied to the amount, recipient, or asset they claim to authorize.</p>
-<a class="cta" href="#demo">Run the live checker</a><a class="cta alt" href="#proof">See the track record</a>
-</div>
-<div class="grid">
-<div class="card"><div class="num">60</div><h3>Verified reports, one platform</h3><p>Filed in December 2026 to a Bitcoin payment platform. Its SDK releases shipped fixes matching the findings, including identical implementations of the suggested fixes.</p></div>
-<div class="card"><div class="num">1</div><h3>Advisory accepted upstream</h3><p>A security advisory accepted and credited by OpenTelemetry maintainers, with local proof of concept and controls.</p></div>
-<div class="card"><div class="num">0</div><h3>Scanner noise</h3><p>Every finding ships with a reproducible exploit harness and negative controls proving legitimate flows still pass.</p></div>
-</div>
-<section id="demo"><h2>Live demo: binding checker</h2>
-<p class="lede">Paste a quote and the settlement it authorizes. VeriBind checks whether amount, recipient, asset, and expiry are actually bound. This runs entirely in your browser.</p>
-<div class="card">
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-<button class="cta" style="border:0;cursor:pointer;margin:0" onclick="preset('tampered')">Tampered quote</button>
-<button class="cta alt" style="cursor:pointer;margin:0" onclick="preset('clean')">Clean quote (control)</button>
-</div>
-<textarea id="payload" rows="14" style="width:100%;background:#0a0d12;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:14px;font-family:ui-monospace,Menlo,monospace;font-size:13px"></textarea>
-<button class="cta" style="border:0;cursor:pointer" onclick="runCheck()">Run VeriBind check</button>
-<pre id="result" style="white-space:pre-wrap;background:#0a0d12;border:1px solid var(--line);border-radius:10px;padding:14px;color:var(--muted);line-height:1.6">No check run yet.</pre>
-</div></section>
+<a class="skip" href="#demo">Skip to live demo</a>
+<header>
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a class="logo" href="#top"><span class="mark" aria-hidden="true">✓</span>IRONICS<span>.TECH</span></a>
+      <div class="navlinks">
+        <a href="#demo">Live demo</a>
+        <a href="#how">How it works</a>
+        <a href="#proof">Track record</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-cta" href="#contact">Request an audit</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="top" class="wrap">
+  <!-- Hero -->
+  <div class="hero">
+    <div>
+      <span class="kicker">VeriBind by Ironics</span>
+      <h1>Your SDK signed the quote. Did it bind <em>what it approved?</em></h1>
+      <p class="lede">VeriBind is a security auditing tool for crypto and payment SDKs. It detects unbound authorization flaws: quotes, orders, and payment proofs that are not cryptographically tied to the amount, recipient, or asset they claim to authorize.</p>
+      <div class="cta-row">
+        <a class="btn" href="#demo">Run the live checker</a>
+        <a class="btn alt" href="#proof">See the track record</a>
+      </div>
+      <p class="hero-note">Live demo below. No signup, runs entirely in your browser.</p>
+    </div>
+
+    <div class="panel" role="img" aria-label="Diagram: a signed quote for 100,000 sats to the user wallet settles as 1,000 sats to an attacker wallet, so amount and recipient are unbound.">
+      <div class="panel-head"><span>Binding check</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="bind" aria-hidden="true">
+        <div class="bind-row">
+          <div class="cell"><small>Quote authorizes</small>100,000 sats</div>
+          <div class="link-ico bad">✕</div>
+          <div class="cell bad-cell"><small>Settlement pays</small>1,000 sats</div>
+        </div>
+        <div class="bind-row">
+          <div class="cell"><small>Recipient</small>bc1q-user-wallet</div>
+          <div class="link-ico bad">✕</div>
+          <div class="cell bad-cell"><small>Paid to</small>bc1q-attacker-wallet</div>
+        </div>
+        <div class="bind-row">
+          <div class="cell"><small>Asset</small>BTC</div>
+          <div class="link-ico ok">✓</div>
+          <div class="cell"><small>Asset</small>BTC</div>
+        </div>
+        <div class="bind-row">
+          <div class="cell bad-cell"><small>Expiry</small>none — replayable</div>
+          <div class="link-ico bad">✕</div>
+          <div class="cell"><small>Status</small>COMPLETE</div>
+        </div>
+      </div>
+      <p class="verdict"><strong>3 unbound authorization flaws.</strong> The signature is valid. The approval is not. Do not settle.</p>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats" aria-label="Track record in numbers">
+    <div class="stat"><div class="num">60</div><h3>Verified reports, one platform</h3><p>Filed in December 2026 to a Bitcoin payment platform. Its SDK releases shipped fixes matching the findings, including identical implementations of the suggested fixes.</p></div>
+    <div class="stat"><div class="num">1</div><h3>Advisory accepted upstream</h3><p>A security advisory accepted and credited by OpenTelemetry maintainers, with local proof of concept and controls.</p></div>
+    <div class="stat"><div class="num">0</div><h3>Scanner noise</h3><p>Every finding ships with a reproducible exploit harness and negative controls proving legitimate flows still pass.</p></div>
+  </div>
+
+  <!-- Demo -->
+  <section id="demo" aria-labelledby="demo-h">
+    <span class="sec-kicker">Working build</span>
+    <h2 id="demo-h">Live demo: the binding checker</h2>
+    <p class="sec-lede">This is the core of VeriBind, running in your browser. Load a tampered quote and watch it fail. Load the clean control and watch the same checker pass it. Edit the JSON and re-run to test your own case.</p>
+    <div class="demo-grid">
+      <div class="panel demo-card">
+        <div class="preset-row">
+          <button type="button" class="btn" onclick="preset('tampered')">Tampered quote</button>
+          <button type="button" class="btn alt" onclick="preset('clean')">Clean quote (control)</button>
+        </div>
+        <label class="field" for="payload">Quote + settlement payload (JSON)</label>
+        <textarea id="payload" rows="15" spellcheck="false"></textarea>
+        <div class="cta-row" style="margin-top:16px">
+          <button type="button" class="btn" onclick="runCheck()">Run VeriBind check</button>
+        </div>
+        <p class="demo-note">Checks amount, recipient, asset, expiry, and signature binding. Nothing leaves your browser.</p>
+      </div>
+      <div class="panel demo-card">
+        <label class="field" for="result">Verdict</label>
+        <pre id="result" class="result" aria-live="polite">No check run yet.</pre>
+        <p class="demo-note">A finding means the signed approval does not match what settlement actually does. That gap is where funds move to the wrong place.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section aria-labelledby="feat-h">
+    <span class="sec-kicker">What it catches</span>
+    <h2 id="feat-h">One flaw class, checked completely</h2>
+    <p class="sec-lede">General scanners look for known bug patterns. VeriBind traces every signed or trusted value to what it actually authorizes, then proves the gap with a working harness.</p>
+    <div class="grid3">
+      <div class="card"><div class="ico" aria-hidden="true">⇄</div><h3>Amount &amp; recipient binding</h3><p>A quote that names one amount or wallet while the settler pays another is a finding, even when every signature verifies.</p></div>
+      <div class="card"><div class="ico" aria-hidden="true">⛓</div><h3>Proof &amp; status binding</h3><p>Payment proofs accepted without the payment, and status answers trusted without an on-chain commitment, get reproduced locally.</p></div>
+      <div class="card"><div class="ico" aria-hidden="true">✓</div><h3>Controls, not just exploits</h3><p>Every report pairs the exploit with a negative control: the legitimate flow passes, the tampered one is rejected. Fixes verify in one run.</p></div>
+    </div>
+  </section>
+
+  <!-- How -->
+  <section id="how" aria-labelledby="how-h">
+    <span class="sec-kicker">Method</span>
+    <h2 id="how-h">How an audit runs</h2>
+    <p class="sec-lede">The same workflow behind the findings above, formalized into a repeatable audit.</p>
+    <div class="steps">
+      <div class="step"><h3>Static analysis</h3><p>The SDK surface: quote handling, proof verification, authorization checks, redirect and header behavior.</p></div>
+      <div class="step"><h3>Binding review</h3><p>Every signed or trusted value is traced to what it authorizes: amount, recipient, asset, expiry, context.</p></div>
+      <div class="step"><h3>Local proof</h3><p>Findings are reproduced against the real code with mocked services, never against production.</p></div>
+      <div class="step"><h3>Negative controls</h3><p>The same harness proves valid flows pass and tampered ones fail, so a fix can be verified immediately.</p></div>
+    </div>
+    <p class="flaw-line">The flaw class is concrete: a quote that names one amount while the settler pays another, a payment proof accepted without the payment, a status answer trusted without an on-chain commitment. <code>bind(amount, recipient, asset, expiry)</code> — or it is a finding.</p>
+  </section>
+
+  <!-- Track record -->
+  <section id="proof" aria-labelledby="proof-h">
+    <span class="sec-kicker">Track record</span>
+    <h2 id="proof-h">Built from real findings, not a pitch deck</h2>
+    <p class="sec-lede">Ironics is the independent security research practice of Fiqri Haikal. VeriBind productizes the audit workflow already running against production payment SDKs, using a corpus of real verified findings as the regression test set.</p>
+    <div class="record">
+      <div class="card">
+        <span class="tag">December 2026</span>
+        <h3>60 reports to one Bitcoin payment platform</h3>
+        <p>Verified findings filed to a single platform in December 2026. Its SDK releases shipped fixes matching the findings, including identical implementations of the suggested fixes. Residuals were retested locally after each release, and follow-up reports filed where gaps remained.</p>
+      </div>
+      <div class="card">
+        <span class="tag blue">Upstream credit</span>
+        <h3>Advisory accepted by OpenTelemetry</h3>
+        <p>A security advisory accepted and credited by OpenTelemetry maintainers, submitted with a local proof of concept and negative controls under coordinated disclosure. The same standard applies to every VeriBind report: reproducible, bounded, and honest about severity.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" aria-labelledby="faq-h">
+    <span class="sec-kicker">FAQ</span>
+    <h2 id="faq-h">Straight answers</h2>
+    <details>
+      <summary>Is VeriBind a scanner I install, or an audit you run?</summary>
+      <p>Today it is an audit workflow with a working checker at its core, demonstrated live above. The product formalizes that workflow so SDK teams can run the same binding checks in their own pipeline. No hosted service or user accounts are claimed here, because they do not exist yet.</p>
+    </details>
+    <details>
+      <summary>What does a finding look like?</summary>
+      <p>A reproducible local harness against your real code, the exact unbound value, a negative control proving the legitimate flow still passes, and a suggested fix. Severity is stated honestly, including when a flaw needs a compromised counterparty to matter.</p>
+    </details>
+    <details>
+      <summary>Do you test against production?</summary>
+      <p>No. Proofs run locally with mocked services. Production systems are never touched, and disclosure is coordinated with maintainers first.</p>
+    </details>
+    <details>
+      <summary>Who is behind Ironics?</summary>
+      <p>Fiqri Haikal, an independent security researcher specializing in unbound authorization flaws in payment and crypto SDKs. The track record above is the credential.</p>
+    </details>
+  </section>
+
+  <!-- CTA -->
+  <div class="cta-band" id="contact">
+    <h2>Shipping a payment SDK?</h2>
+    <p>Get the binding audit before someone else finds the gap. Audits for payment and crypto SDK teams, and coordinated disclosure for researchers.</p>
+    <a class="btn" href="mailto:jari.man821@gmail.com?subject=VeriBind%20audit%20request">jari.man821@gmail.com</a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>Ironics.tech — VeriBind security auditing. Built and operated by Fiqri Haikal.</span>
+    <span><a href="#demo">Live demo</a> · <a href="#how">Method</a> · <a href="#proof">Track record</a> · <a href="#contact">Contact</a></span>
+  </div>
+</footer>
+
 <script>
 const presets={
-tampered:{quote:{amount:100000,asset:"BTC",recipient:"bc1q-user-wallet",expiry:null,signed:true},settlement:{amount:1000,asset:"BTC",recipient:"bc1q-attacker-wallet",status:"COMPLETE"}},
-clean:{quote:{amount:100000,asset:"BTC",recipient:"bc1q-user-wallet",expiry:"2026-12-16T00:00:00Z",signed:true},settlement:{amount:100000,asset:"BTC",recipient:"bc1q-user-wallet",status:"COMPLETE"}}
+  tampered:{quote:{amount:100000,asset:"BTC",recipient:"bc1q-user-wallet",expiry:null,signed:true},settlement:{amount:1000,asset:"BTC",recipient:"bc1q-attacker-wallet",status:"COMPLETE"}},
+  clean:{quote:{amount:100000,asset:"BTC",recipient:"bc1q-user-wallet",expiry:"2026-12-16T00:00:00Z",signed:true},settlement:{amount:100000,asset:"BTC",recipient:"bc1q-user-wallet",status:"COMPLETE"}}
 };
-function preset(name){document.getElementById('payload').value=JSON.stringify(presets[name],null,2);runCheck();}
+function preset(name){
+  document.getElementById('payload').value=JSON.stringify(presets[name],null,2);
+  runCheck();
+}
 function runCheck(){
- let data;const out=document.getElementById('result');
- try{data=JSON.parse(document.getElementById('payload').value);}catch(e){out.textContent="Invalid JSON: "+e.message;return;}
- const q=data.quote||{},s=data.settlement||{},f=[];
- if(q.amount!==s.amount)f.push("FINDING amount-unbound: quote authorizes "+q.amount+" but settlement pays "+s.amount+".");
- if(q.recipient!==s.recipient)f.push("FINDING recipient-unbound: quote names "+q.recipient+" but settlement pays "+s.recipient+".");
- if(q.asset!==s.asset)f.push("FINDING asset-unbound: quote asset "+q.asset+" differs from settlement asset "+s.asset+".");
- if(!q.expiry)f.push("FINDING expiry-missing: signed quote has no expiry, so it can be replayed later.");
- if(q.signed!==true)f.push("FINDING unsigned-quote: settlement trusts a quote that was never signed.");
- out.textContent=f.length?f.join("\n")+"\n\nVerdict: "+f.length+" unbound authorization flaw(s). Do not settle.":"Verdict: PASS. Amount, recipient, asset, and expiry are bound, and the quote is signed. This is the negative control.";
+  const out=document.getElementById('result');
+  let data;
+  try{data=JSON.parse(document.getElementById('payload').value);}
+  catch(e){out.className='result fail';out.textContent='Invalid JSON: '+e.message;return;}
+  const q=data.quote||{},s=data.settlement||{},f=[];
+  if(q.amount!==s.amount)f.push('FINDING amount-unbound: quote authorizes '+q.amount+' but settlement pays '+s.amount+'.');
+  if(q.recipient!==s.recipient)f.push('FINDING recipient-unbound: quote names '+q.recipient+' but settlement pays '+s.recipient+'.');
+  if(q.asset!==s.asset)f.push('FINDING asset-unbound: quote asset '+q.asset+' differs from settlement asset '+s.asset+'.');
+  if(!q.expiry)f.push('FINDING expiry-missing: signed quote has no expiry, so it can be replayed later.');
+  if(q.signed!==true)f.push('FINDING unsigned-quote: settlement trusts a quote that was never signed.');
+  if(f.length){
+    out.className='result fail';
+    out.textContent=f.join('\n')+'\n\nVerdict: '+f.length+' unbound authorization flaw(s). Do not settle.';
+  }else{
+    out.className='result pass';
+    out.textContent='Verdict: PASS. Amount, recipient, asset, and expiry are bound, and the quote is signed. This is the negative control.';
+  }
 }
 preset('tampered');
 </script>
-<section id="how"><h2>How it works</h2>
-<ol>
-<li><strong>Static analysis</strong> of the SDK surface: quote handling, proof verification, authorization checks, redirect and header behavior.</li>
-<li><strong>Binding review</strong>: every signed or trusted value is traced to what it actually authorizes. Amount, recipient, asset, expiry, context.</li>
-<li><strong>Local proof</strong>: findings are reproduced against the real code with mocked services, never against production.</li>
-<li><strong>Negative controls</strong>: the same harness proves valid flows are accepted and tampered ones are rejected, so fixes can be verified in one run.</li>
-</ol>
-<p class="lede">The flaw class is concrete: a quote that names one amount while the settler pays another, a payment proof accepted without the payment, a status answer trusted without an on-chain commitment. <code>bind(amount, recipient, asset, expiry)</code> or it is a finding.</p>
-</section>
-<section id="proof"><h2>Why Ironics</h2>
-<p class="lede">Ironics is the independent security research practice of Fiqri Haikal. The audit workflow behind VeriBind already runs daily against production payment SDKs; the product formalizes it, using a corpus of real verified findings as the regression test set.</p>
-</section>
-<section id="contact"><h2>Contact</h2>
-<p class="lede">Audits for payment and crypto SDK teams, and coordinated disclosure for researchers. Email <a href="mailto:jari.man821@gmail.com" style="color:var(--accent2)">jari.man821@gmail.com</a>.</p>
-</section>
-<footer>Ironics.tech — VeriBind security auditing. Built and operated by Fiqri Haikal.</footer>
-</div>
 </body>
 </html>
