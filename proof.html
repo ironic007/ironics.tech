@@ -77,24 +77,25 @@ h2{font-size:clamp(36px,6vw,60px);letter-spacing:-.035em;margin:16px 0 14px;font
 h2 .serif{background:linear-gradient(92deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{color:var(--muted);font-size:17px;margin:0 0 44px;max-width:640px;line-height:1.65}
 
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-@media(max-width:900px){.cards{grid-template-columns:1fr}}
-.card{border:1px solid var(--line);border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel);padding:32px;
-  transition:border-color .45s var(--ease),transform .6s var(--ease)}
-.card:hover{border-color:rgba(34,211,238,.45);transform:translateY(-3px)}
-.card.wide{grid-column:1/-1}
-@media(max-width:640px){.card{padding:24px}}
-.card-top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
-.card h3{margin:0;font-size:25px;letter-spacing:-.02em;line-height:1.2}
-.card .count{font-family:ui-monospace,Menlo,monospace;color:var(--cyan);font-size:13px;font-weight:800;letter-spacing:.1em;white-space:nowrap;padding-top:5px}
-.card p{color:var(--muted);font-size:15.5px;line-height:1.65;margin:14px 0 0}
-.card p strong{color:var(--text)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-.chip{font-size:12px;font-weight:750;letter-spacing:.06em;border-radius:999px;padding:7px 13px;border:1px solid var(--line);color:var(--muted)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel);-webkit-overflow-scrolling:touch}
+table{width:100%;min-width:1120px;border-collapse:collapse;font-size:15px}
+caption{text-align:left;padding:20px 26px 6px;color:var(--faint);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+th{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);text-align:left;padding:18px 20px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:20px;border-bottom:1px solid rgba(148,170,255,.09);color:var(--muted);line-height:1.55;vertical-align:top}
+tbody tr{transition:background .35s var(--ease)}
+tbody tr:hover{background:rgba(139,92,246,.06)}
+tbody tr:last-child td{border-bottom:0}
+td.prog{color:var(--text);font-weight:750;font-size:16.5px;letter-spacing:-.01em;min-width:190px}
+td.prog small{display:block;color:var(--faint);font-weight:600;font-size:12.5px;margin-top:5px;line-height:1.45}
+td.num{font-family:ui-monospace,Menlo,monospace;color:var(--text);font-weight:800;white-space:nowrap}
+td strong{color:var(--text)}
+.chip{display:inline-block;font-size:12px;font-weight:750;letter-spacing:.04em;border-radius:999px;padding:6px 12px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;margin:0 6px 6px 0}
 .chip.wait{color:var(--amber);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.06)}
 .chip.credit{color:var(--green);border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.06)}
 .chip.closed{color:var(--faint)}
 .chip.fix{color:#c4b5fd;border-color:rgba(139,92,246,.5);background:rgba(139,92,246,.08)}
+.table-note{color:var(--faint);font-size:13.5px;margin:16px 4px 0;line-height:1.6}
+@media(max-width:640px){td,th{padding:16px 14px}caption{padding:16px 16px 4px}}
 
 .timeline{border-left:1px solid var(--line);margin:10px 0 0 8px;padding:0;list-style:none}
 .timeline li{position:relative;padding:0 0 34px 34px}
@@ -160,50 +161,78 @@ footer a:hover{color:var(--cyan)}
       <h2 class="reveal">Where the reports<br><span class="serif">actually went.</span></h2>
       <p class="sub reveal">Anonymized by category while reports are non-public. Statuses are exactly as they stand today.</p>
 
-      <div class="cards">
-        <article class="card wide reveal">
-          <div class="card-top"><h3>Bitcoin payment platform</h3><span class="count">68+ REPORTS · 2 TRACKS</span></div>
-          <p>The main body of work: a systematic sweep of one platform's SDK, settlers, and verifier, hunting <strong>unbound authorization</strong> — approvals, quotes, and proofs that claim one thing while settling another. The primary track holds <strong>40 confirmed reports plus one follow-up</strong>; a second track adds roughly 28 more.</p>
-          <p>Three fixes shipped in the next SDK release <strong>identical to the suggested fix</strong>, several more landed partially, and a set of residuals remains open on retest. That proves the reports were read and acted on. It does not yet prove payment — assessment is still pending, and nothing has been paid.</p>
-          <div class="chips"><span class="chip wait">Awaiting assessment</span><span class="chip fix">3 identical fixes verified</span><span class="chip">Several partial fixes</span><span class="chip">Residuals still open</span><span class="chip closed">$0 paid so far</span></div>
-        </article>
-
-        <article class="card reveal">
-          <div class="card-top"><h3>DeFi lending protocol</h3><span class="count">1 REPORT · CANTINA</span></div>
-          <p>A manager and interest delegate that survive a trove NFT transfer, leaving the old manager able to act on the new owner's position. Shipped with a Foundry proof of concept, <strong>3 tests passing</strong>, claimed at Medium severity.</p>
-          <div class="chips"><span class="chip wait">Awaiting triage</span><span class="chip">Medium claimed</span><span class="chip">PoC: 3 passed</span></div>
-        </article>
-
-        <article class="card reveal">
-          <div class="card-top"><h3>Open-source observability SDK (Go)</h3><span class="count">2 ADVISORIES</span></div>
-          <p>One advisory — span attributes bypassing a configured length limit, Moderate 6.9 — was <strong>accepted and credited</strong> to me as reporter. A second, on credential headers leaking across redirects, was confirmed correct but a duplicate of an earlier private advisory; credited as well. Credit only, no bounty in this project.</p>
-          <div class="chips"><span class="chip credit">Credit accepted</span><span class="chip">Moderate 6.9</span><span class="chip closed">1 duplicate, credited</span><span class="chip closed">No bounty program</span></div>
-        </article>
-
-        <article class="card reveal">
-          <div class="card-top"><h3>Container registry (upstream)</h3><span class="count">2 ADVISORIES</span></div>
-          <p>One draft advisory, Moderate 5.9, with my <strong>reporter credit accepted</strong>, awaiting publication. A second was closed as intended design — with the documentation error behind it acknowledged, and credit accepted there too.</p>
-          <div class="chips"><span class="chip wait">Awaiting publication</span><span class="chip credit">Credit accepted</span><span class="chip closed">1 closed: intended design</span></div>
-        </article>
-
-        <article class="card reveal">
-          <div class="card-top"><h3>Major social platform</h3><span class="count">1 REPORT</span></div>
-          <p>Submitted 23 November 2026 and still in the queue. No verdict yet, in either direction.</p>
-          <div class="chips"><span class="chip wait">Awaiting triage</span><span class="chip">Since 23 Nov 2026</span></div>
-        </article>
-
-        <article class="card reveal">
-          <div class="card-top"><h3>Indonesian crypto exchange</h3><span class="count">1 REPORT</span></div>
-          <p>Closed with no bounty: the exposed material was assessed as known, non-production, and without customer impact. Accepted as closed — the finding was reported in good faith, the verdict stands.</p>
-          <div class="chips"><span class="chip closed">Closed</span><span class="chip closed">No bounty</span></div>
-        </article>
-
-        <article class="card reveal">
-          <div class="card-top"><h3>ACME client library</h3><span class="count">1 ADVISORY</span></div>
-          <p>Closed as not a CVE, most likely a duplicate of an already-public issue. Not argued, not resubmitted.</p>
-          <div class="chips"><span class="chip closed">Closed: not a CVE</span><span class="chip closed">Likely duplicate</span></div>
-        </article>
+      <div class="table-wrap reveal" tabindex="0" aria-label="Submission record by program, scrollable table">
+        <table>
+          <caption>Submission record by program · as of 16 December 2026</caption>
+          <thead><tr><th scope="col">Program</th><th scope="col">Reports</th><th scope="col">Severity / claim</th><th scope="col">Claim / reward sought</th><th scope="col">Evidence</th><th scope="col">Status</th><th scope="col">Submitted</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="prog">Bitcoin payment platform<small>SDK, settlers, verifier · two reporting tracks</small></td>
+              <td class="num">68+<br><small style="color:var(--faint);font-weight:600">40 + 1 follow-up<br>primary, ~28 second</small></td>
+              <td>Mixed, up to <strong>Critical claimed</strong> on the second track</td>
+              <td>Program range: Critical up to <strong>$100,000</strong>, High $25,000, Medium $5,000, Low $1,000, paid in USDC. Our claim awaits assessment; <strong>nothing paid yet</strong>, no total promised.</td>
+              <td><strong>3 identical fixes</strong> verified in the next SDK release, several partial fixes, residuals still open on retest</td>
+              <td><span class="chip wait">Awaiting assessment</span><span class="chip closed">$0 paid so far</span></td>
+              <td>Dec 2026, in waves</td>
+            </tr>
+            <tr>
+              <td class="prog">DeFi lending protocol<small>via Cantina</small></td>
+              <td class="num">1</td>
+              <td><strong>Medium</strong> claimed; a front-running argument could raise it to High</td>
+              <td>Program range: Medium up to <strong>12,500 BOLD</strong>, High 62,500 BOLD. We claim Medium.</td>
+              <td>Foundry proof of concept, <strong>3 tests passing</strong></td>
+              <td><span class="chip wait">Awaiting triage</span></td>
+              <td>Dec 2026</td>
+            </tr>
+            <tr>
+              <td class="prog">Open-source observability SDK (Go)</td>
+              <td class="num">2 advisories</td>
+              <td><strong>Moderate 6.9</strong></td>
+              <td>No bounty in this project. <strong>Advisory credit only.</strong></td>
+              <td>Reporter credit accepted; second confirmed correct but duplicate of an earlier private advisory, credited as well</td>
+              <td><span class="chip credit">Credit accepted</span><span class="chip closed">No bounty program</span></td>
+              <td>Dec 2026</td>
+            </tr>
+            <tr>
+              <td class="prog">Container registry (upstream)</td>
+              <td class="num">2 advisories</td>
+              <td><strong>Moderate 5.9</strong></td>
+              <td>No bounty. <strong>Advisory credit only.</strong></td>
+              <td>Reporter credit accepted on the draft; second closed as intended design with the documentation error acknowledged</td>
+              <td><span class="chip wait">Awaiting publication</span><span class="chip closed">1 closed: intended design</span></td>
+              <td>Dec 2026</td>
+            </tr>
+            <tr>
+              <td class="prog">Major social platform</td>
+              <td class="num">1</td>
+              <td>—</td>
+              <td>Official bounty program; amount follows assessed severity. <strong>Not yet assessed.</strong></td>
+              <td>Submitted, in the queue, no verdict yet</td>
+              <td><span class="chip wait">Awaiting triage</span></td>
+              <td>23 Nov 2026</td>
+            </tr>
+            <tr>
+              <td class="prog">Indonesian crypto exchange</td>
+              <td class="num">1</td>
+              <td>—</td>
+              <td>Closed <strong>without bounty</strong>.</td>
+              <td>Assessed by the program as known, non-production material without customer impact</td>
+              <td><span class="chip closed">Closed</span><span class="chip closed">No bounty</span></td>
+              <td>Dec 2026</td>
+            </tr>
+            <tr>
+              <td class="prog">ACME client library</td>
+              <td class="num">1 advisory</td>
+              <td>—</td>
+              <td>No bounty. CVE credit only; <strong>closed</strong>.</td>
+              <td>Most likely a duplicate of an already-public issue</td>
+              <td><span class="chip closed">Closed: not a CVE</span></td>
+              <td>Dec 2026</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
+      <p class="table-note reveal">Programs anonymized by category until reports are public. Reward figures are each program's published range and our claim position, not a promise of payment. No exploitation detail, no report IDs.</p>
     </div>
   </section>
 
