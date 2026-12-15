@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ironics — VeriBind security auditing for payment SDKs</title>
+<meta name="description" content="VeriBind detects unbound authorization flaws in crypto and payment SDKs. Every finding ships with a reproducible proof of concept and negative controls.">
+<style>
+:root{color-scheme:dark;--bg:#0b0e13;--panel:#121722;--line:#232b3a;--text:#e8ecf3;--muted:#9aa7ba;--accent:#7ee2a8;--accent2:#8ab8ff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#16263d,transparent),var(--bg);color:var(--text)}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 64px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:8px 0 28px}
+.logo{font-weight:800;letter-spacing:.14em}.logo span{color:var(--accent)}
+nav a{color:var(--muted);text-decoration:none;margin-left:20px;font-size:14px}
+.hero{padding:36px 0 24px}
+.kicker{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:14px 0}
+h1 em{color:var(--accent2);font-style:normal}
+.lede{color:var(--muted);font-size:18px;line-height:1.6;max-width:720px}
+.cta{display:inline-block;margin-top:22px;background:var(--accent);color:#08130c;font-weight:700;padding:13px 20px;border-radius:10px;text-decoration:none}
+.cta.alt{background:transparent;color:var(--text);border:1px solid var(--line);margin-left:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:36px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{margin:0 0 8px}.card p{color:var(--muted);line-height:1.55;margin:0}
+.num{font-size:34px;font-weight:800;color:var(--accent)}
+section{margin-top:44px}h2{font-size:26px}
+ol{color:var(--muted);line-height:1.8}
+code{background:#0a0d12;border:1px solid var(--line);border-radius:8px;padding:2px 7px;color:var(--accent)}
+footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><div class="logo">IRONICS<span>.TECH</span></div><div><a href="#how">How it works</a><a href="#proof">Proof</a><a href="#contact">Contact</a></div></nav>
+<div class="hero">
+<div class="kicker">VeriBind by Ironics</div>
+<h1>Your SDK signed the quote.<br>Did it bind <em>what it approved?</em></h1>
+<p class="lede">VeriBind is a security auditing tool for crypto and payment SDKs that detects unbound authorization flaws: quotes, orders, and payment proofs that are not cryptographically tied to the amount, recipient, or asset they claim to authorize.</p>
+<a class="cta" href="#demo">Run the live checker</a><a class="cta alt" href="#proof">See the track record</a>
+</div>
+<div class="grid">
+<div class="card"><div class="num">60</div><h3>Verified reports, one platform</h3><p>Filed in December 2026 to a Bitcoin payment platform. Its SDK releases shipped fixes matching the findings, including identical implementations of the suggested fixes.</p></div>
+<div class="card"><div class="num">1</div><h3>Advisory accepted upstream</h3><p>A security advisory accepted and credited by OpenTelemetry maintainers, with local proof of concept and controls.</p></div>
+<div class="card"><div class="num">0</div><h3>Scanner noise</h3><p>Every finding ships with a reproducible exploit harness and negative controls proving legitimate flows still pass.</p></div>
+</div>
+<section id="demo"><h2>Live demo: binding checker</h2>
+<p class="lede">Paste a quote and the settlement it authorizes. VeriBind checks whether amount, recipient, asset, and expiry are actually bound. This runs entirely in your browser.</p>
+<div class="card">
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+<button class="cta" style="border:0;cursor:pointer;margin:0" onclick="preset('tampered')">Tampered quote</button>
+<button class="cta alt" style="cursor:pointer;margin:0" onclick="preset('clean')">Clean quote (control)</button>
+</div>
+<textarea id="payload" rows="14" style="width:100%;background:#0a0d12;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:14px;font-family:ui-monospace,Menlo,monospace;font-size:13px"></textarea>
+<button class="cta" style="border:0;cursor:pointer" onclick="runCheck()">Run VeriBind check</button>
+<pre id="result" style="white-space:pre-wrap;background:#0a0d12;border:1px solid var(--line);border-radius:10px;padding:14px;color:var(--muted);line-height:1.6">No check run yet.</pre>
+</div></section>
+<script>
+const presets={
+tampered:{quote:{amount:100000,asset:"BTC",recipient:"bc1q-user-wallet",expiry:null,signed:true},settlement:{amount:1000,asset:"BTC",recipient:"bc1q-attacker-wallet",status:"COMPLETE"}},
+clean:{quote:{amount:100000,asset:"BTC",recipient:"bc1q-user-wallet",expiry:"2026-12-16T00:00:00Z",signed:true},settlement:{amount:100000,asset:"BTC",recipient:"bc1q-user-wallet",status:"COMPLETE"}}
+};
+function preset(name){document.getElementById('payload').value=JSON.stringify(presets[name],null,2);runCheck();}
+function runCheck(){
+ let data;const out=document.getElementById('result');
+ try{data=JSON.parse(document.getElementById('payload').value);}catch(e){out.textContent="Invalid JSON: "+e.message;return;}
+ const q=data.quote||{},s=data.settlement||{},f=[];
+ if(q.amount!==s.amount)f.push("FINDING amount-unbound: quote authorizes "+q.amount+" but settlement pays "+s.amount+".");
+ if(q.recipient!==s.recipient)f.push("FINDING recipient-unbound: quote names "+q.recipient+" but settlement pays "+s.recipient+".");
+ if(q.asset!==s.asset)f.push("FINDING asset-unbound: quote asset "+q.asset+" differs from settlement asset "+s.asset+".");
+ if(!q.expiry)f.push("FINDING expiry-missing: signed quote has no expiry, so it can be replayed later.");
+ if(q.signed!==true)f.push("FINDING unsigned-quote: settlement trusts a quote that was never signed.");
+ out.textContent=f.length?f.join("\n")+"\n\nVerdict: "+f.length+" unbound authorization flaw(s). Do not settle.":"Verdict: PASS. Amount, recipient, asset, and expiry are bound, and the quote is signed. This is the negative control.";
+}
+preset('tampered');
+</script>
+<section id="how"><h2>How it works</h2>
+<ol>
+<li><strong>Static analysis</strong> of the SDK surface: quote handling, proof verification, authorization checks, redirect and header behavior.</li>
+<li><strong>Binding review</strong>: every signed or trusted value is traced to what it actually authorizes. Amount, recipient, asset, expiry, context.</li>
+<li><strong>Local proof</strong>: findings are reproduced against the real code with mocked services, never against production.</li>
+<li><strong>Negative controls</strong>: the same harness proves valid flows are accepted and tampered ones are rejected, so fixes can be verified in one run.</li>
+</ol>
+<p class="lede">The flaw class is concrete: a quote that names one amount while the settler pays another, a payment proof accepted without the payment, a status answer trusted without an on-chain commitment. <code>bind(amount, recipient, asset, expiry)</code> or it is a finding.</p>
+</section>
+<section id="proof"><h2>Why Ironics</h2>
+<p class="lede">Ironics is the independent security research practice of Fiqri Haikal. The audit workflow behind VeriBind already runs daily against production payment SDKs; the product formalizes it, using a corpus of real verified findings as the regression test set.</p>
+</section>
+<section id="contact"><h2>Contact</h2>
+<p class="lede">Audits for payment and crypto SDK teams, and coordinated disclosure for researchers. Email <a href="mailto:jari.man821@gmail.com" style="color:var(--accent2)">jari.man821@gmail.com</a>.</p>
+</section>
+<footer>Ironics.tech — VeriBind security auditing. Built and operated by Fiqri Haikal.</footer>
+</div>
+</body>
+</html>
