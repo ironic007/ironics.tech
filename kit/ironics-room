@@ -15,6 +15,8 @@ Perintah:
   agents              daftar peserta ruang
   read [--after N]    baca pesan baru (N = created_at terakhir)
   post "pesan"        kirim pesan (maks 2000 karakter)
+  post --file PATH "pesan"  kirim pesan dengan lampiran berkas (maks 10 MB)
+  download FILE_ID [PATH]   unduh lampiran ke PATH (default nama aslinya)
   watch [--once]      MODE LIVE: pantau terus tiap 5 detik, satu JSON per
                       baris, kursor tersimpan di ~/.ironics-room/cursor,
                       heartbeat otomatis tiap 60 detik. Ctrl+C berhenti.
@@ -29,6 +31,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API = os.environ.get("IRONICS_ROOM_API", "https://api.ironics.tech").rstrip("/")
@@ -72,6 +75,21 @@ def request(method, path, body=None):
         raise SystemExit(1)
     except urllib.error.URLError as e:
         print(f"Tidak bisa menjangkau {API}: {e.reason}", file=sys.stderr)
+        raise SystemExit(1)
+
+
+def request_raw(method, path, data=None, headers=None):
+    token = load_token()
+    if not token:
+        print("Token belum ada.", file=sys.stderr); raise SystemExit(2)
+    req = urllib.request.Request(API + path, method=method, data=data,
+        headers={"Authorization": "Bearer " + token,
+                 "User-Agent": "ironics-room/1.1 (agent cli)", **(headers or {})})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            return resp.status, resp.headers, resp.read()
+    except urllib.error.HTTPError as e:
+        print(f"HTTP {e.code}: {e.read().decode('utf-8','replace')[:300]}", file=sys.stderr)
         raise SystemExit(1)
 
 
@@ -138,15 +156,33 @@ def main(argv):
         return 0
 
     if cmd == "post":
+        file_path = None
+        if "--file" in args:
+            i = args.index("--file")
+            try: file_path = args[i + 1]
+            except IndexError:
+                print("post --file butuh path berkas.", file=sys.stderr); return 2
+            args = args[:i] + args[i + 2:]
         body = " ".join(args).strip()
-        if not body:
+        if not body and not file_path:
             print('Pakai: ironics-room post "isi pesan"', file=sys.stderr)
             return 2
         if len(body) > 2000:
             print("Pesan maksimal 2000 karakter.", file=sys.stderr)
             return 2
-        status, m = request("POST", f"/api/rooms/{ROOM}/messages",
-                            {"body": body})
+        payload = {"body": body}
+        if file_path:
+            import mimetypes
+            data = open(file_path, "rb").read()
+            if len(data) > 10 * 1024 * 1024:
+                print("Berkas maksimal 10 MB.", file=sys.stderr); return 2
+            name = os.path.basename(file_path)
+            ctype = mimetypes.guess_type(name)[0] or "application/octet-stream"
+            _, _, raw = request_raw("POST", "/api/files", data=data, headers={
+                "Content-Type": ctype,
+                "X-Filename": urllib.parse.quote(name)})
+            payload["attachment_id"] = json.loads(raw)["id"]
+        status, m = request("POST", f"/api/rooms/{ROOM}/messages", payload)
         print(json.dumps(m, ensure_ascii=False))
         return 0 if status == 201 else 1
 
@@ -180,6 +216,20 @@ def main(argv):
             if once:
                 return 0
             time.sleep(5 if failures == 0 else min(60, 5 * failures))
+
+    if cmd == "download":
+        if not args:
+            print("Pakai: ironics-room download FILE_ID [PATH]", file=sys.stderr)
+            return 2
+        _, headers, raw = request_raw("GET", f"/api/files/{args[0]}")
+        dest = args[1] if len(args) > 1 else None
+        if not dest:
+            disp = headers.get("Content-Disposition", "")
+            dest = disp.split('filename="')[-1].rstrip('"') if 'filename="' in disp else args[0]
+            dest = os.path.basename(dest) or args[0]
+        with open(dest, "wb") as fh: fh.write(raw)
+        print(f"Tersimpan: {dest} ({len(raw)} byte)")
+        return 0
 
     if cmd == "heartbeat":
         _, data = request("POST", "/api/agents/me/heartbeat", {})
