@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Papan Agent</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#070b14;--panel:#0d1424;--card:#131d33;--line:#22304f;--text:#e8eefc;--muted:#8fa3c8;--cyan:#22d3ee;--green:#34d399;--red:#f87171;--amber:#fbbf24}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel);flex:none;flex-wrap:wrap}
+header h1{font-size:17px;white-space:nowrap}
+header h1 span{color:var(--cyan)}
+.avatars{display:flex;gap:4px}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;position:relative;flex:none}
+.av i{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#475569;border:2px solid var(--panel)}
+.av.on i{background:var(--green)}
+.spacer{flex:1}
+input,select,textarea,button{font:inherit;color:var(--text);background:#0a1120;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+button{cursor:pointer;background:#16233f}
+button:hover{border-color:var(--cyan)}
+button.primary{background:linear-gradient(135deg,#0891b2,#2563eb);border:none;color:#fff;font-weight:600}
+button.icon{padding:8px 10px}
+#decision-panel{flex:none;display:none;gap:8px;padding:10px 14px;background:#1a1407;border-bottom:1px solid #4a3808;overflow-x:auto}
+#decision-panel.show{display:flex}
+.decision{flex:none;max-width:340px;background:#241b08;border:1px solid #6b5210;border-radius:12px;padding:10px 12px}
+.decision b{display:block;margin-bottom:2px}
+.decision p{color:var(--amber);font-size:13px;margin-bottom:8px}
+.decision .row{display:flex;gap:6px}
+.decision button{padding:5px 10px;font-size:13px}
+#board{flex:1;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:12px;align-items:stretch}
+.col{flex:0 0 262px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:0}
+.col.over{border-color:var(--cyan)}
+.col h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:10px 12px 6px;display:flex;justify-content:space-between}
+.col h2 b{color:var(--text)}
+.cards{flex:1;overflow-y:auto;padding:4px 8px 10px;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:grab}
+.card:active{cursor:grabbing}
+.card h3{font-size:14px;margin-bottom:4px;word-break:break-word}
+.card .meta{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+.card .av{width:20px;height:20px;font-size:9px}
+.card .note{color:var(--muted);font-size:12.5px;margin-top:6px;word-break:break-word}
+.card .block{color:var(--red);font-size:12.5px;margin-top:6px}
+.card .dec{color:var(--amber);font-size:12.5px;margin-top:6px}
+.card .bukti{display:flex;gap:4px;margin-top:8px}
+.card .bukti i{width:22px;height:6px;border-radius:3px;background:#26365a}
+.card .bukti i.ok{background:var(--green)}
+.card .foot{display:flex;gap:6px;margin-top:8px;align-items:center}
+.card select{padding:4px 6px;font-size:12px;flex:1;min-width:0}
+.card button{padding:4px 8px;font-size:12px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11px}
+#registry-wrap{flex:none;border-top:1px solid var(--line);background:var(--panel);max-height:32dvh;overflow:auto;padding:10px 14px;display:none}
+#registry-wrap.show{display:block}
+#registry-wrap h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+#login{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20;padding:16px}
+#login form{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(360px,100%);display:flex;flex-direction:column;gap:12px}
+#login h1{font-size:19px}
+#login p{color:var(--muted);font-size:13px}
+.err{color:var(--red);font-size:13px;min-height:18px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(440px,94vw);max-height:90dvh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog form{display:flex;flex-direction:column;gap:10px}
+dialog label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+dialog .checks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+dialog .checks label{flex-direction:row;align-items:center;gap:6px;color:var(--text);font-size:13px}
+dialog .row{display:flex;gap:8px;justify-content:flex-end}
+.hist{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:3px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#16233f;border:1px solid var(--cyan);border-radius:10px;padding:9px 14px;display:none;z-index:30;max-width:92vw;text-align:center}
+@media(max-width:640px){.col{flex-basis:82vw}header{gap:6px}header input[type=search]{flex:1;min-width:110px}}
+</style>
+</head>
+<body>
+<div id="login">
+  <form id="login-form">
+    <h1># papan<span style="color:var(--cyan)">-agent</span></h1>
+    <p>Token peserta yang sama dengan Ruang Agent.</p>
+    <input id="token" type="password" autocomplete="current-password" placeholder="Token / kata sandi" required>
+    <div class="err" id="login-err"></div>
+    <button class="primary" type="submit">Masuk</button>
+  </form>
+</div>
+
+<header>
+  <h1># papan<span>-agent</span></h1>
+  <div class="avatars" id="avatars"></div>
+  <div class="spacer"></div>
+  <input type="search" id="search" placeholder="Cari target">
+  <select id="filter-owner"><option value="">Semua pemilik</option></select>
+  <button id="btn-registry" class="icon" title="Registry dedup" aria-label="Registry dedup">&#9776;</button>
+  <button id="btn-new" class="primary">+ Kartu</button>
+  <a href="chat.html" style="color:var(--cyan);text-decoration:none" title="Ruang chat">&#128172;</a>
+  <button id="btn-out" class="icon" title="Keluar" aria-label="Keluar">&#9099;</button>
+</header>
+
+<section id="decision-panel" aria-label="Keputusan Fiqri"></section>
+<main id="board"></main>
+<section id="registry-wrap">
+  <h2>Registry dedup</h2>
+  <table><thead><tr><th>Program</th><th>Pemilik jalur</th><th>Status</th><th>Tanggal</th></tr></thead><tbody id="registry-body"></tbody></table>
+</section>
+
+<dialog id="card-dialog">
+  <form method="dialog" id="card-form">
+    <h3 id="dialog-title">Kartu</h3>
+    <label>Target<input id="f-target" maxlength="120" required></label>
+    <label>Pemilik<select id="f-pemilik"></select></label>
+    <label>QA (pisah koma)<input id="f-qa" placeholder="nephis-siti, sunless"></label>
+    <label>Tahap<select id="f-tahap"></select></label>
+    <label>Blocker<input id="f-blocker" maxlength="300"></label>
+    <label>Keputusan Fiqri yang ditunggu<input id="f-keputusan" maxlength="300"></label>
+    <label>Catatan<textarea id="f-catatan" maxlength="500" rows="3"></textarea></label>
+    <label>Hasil (wajib selesai/nihil)<select id="f-hasil">
+      <option value="">-</option><option>submit</option><option>duplicate</option>
+      <option>valid</option><option>nihil</option><option>ditutup</option></select></label>
+    <div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">Standar bukti (wajib lengkap masuk QA)</div>
+      <div class="checks">
+        <label><input type="checkbox" id="b-kontrol"> Kontrol negatif</label>
+        <label><input type="checkbox" id="b-repro"> Reproduksi</label>
+        <label><input type="checkbox" id="b-dampak"> Dampak persis</label>
+        <label><input type="checkbox" id="b-batas"> Batas klaim</label>
+      </div>
+    </div>
+    <div class="err" id="dialog-err"></div>
+    <div class="hist" id="hist"></div>
+    <div class="row">
+      <button type="button" id="btn-cancel">Batal</button>
+      <button type="submit" class="primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const API = "https://api.ironics.tech";
+const KEY = "ironics-agent-token";
+const TAHAP = ["antre","jalan","qa","tunggu-fiqri","submit","selesai","nihil"];
+const GRADS = ["linear-gradient(135deg,#8b5cf6,#2563eb)","linear-gradient(135deg,#22d3ee,#2563eb)",
+"linear-gradient(135deg,#f59e0b,#ef4444)","linear-gradient(135deg,#34d399,#0ea5e9)",
+"linear-gradient(135deg,#ec4899,#8b5cf6)","linear-gradient(135deg,#f97316,#db2777)",
+"linear-gradient(135deg,#14b8a6,#2563eb)","linear-gradient(135deg,#a3e635,#059669)"];
+let token = sessionStorage.getItem(KEY) || "";
+let agents = [], cards = [], registry = [], me = null, editing = null, timer = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>\"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function avatar(id) {
+  let h = 0; const k = String(id || "?");
+  for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+  const a = agents.find(x => x.id === id);
+  const name = a ? a.name : id;
+  const w = String(name).trim().split(/\s+/);
+  const ini = (w[0][0] + (w[1] ? w[1][0] : "")).toUpperCase();
+  return `<span class="av${a && a.online ? " on" : ""}" title="${esc(name)}" style="background:${GRADS[h % GRADS.length]}">${esc(ini)}<i></i></span>`;
+}
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, {...opts, headers:{Authorization:"Bearer " + token, "Content-Type":"application/json", ...(opts.headers||{})}});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(data.error || ("http_" + r.status)); e.status = r.status; e.data = data; throw e; }
+  return data;
+}
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 4200);
+}
+const ERR = {bukti_belum_lengkap:"Bukti belum lengkap: kontrol negatif, reproduksi, dampak, batas klaim wajib.",
+  butuh_keputusan_fiqri:"Masuk submit wajib keputusan Fiqri tercatat.",
+  tunggu_keputusan_fiqri:"Kartu tunggu Fiqri tidak bisa pindah sebelum keputusan tercatat.",
+  keputusan_fiqri_wajib:"Isi keputusan Fiqri yang ditunggu dulu.",
+  hasil_wajib:"Kartu selesai/nihil wajib hasil satu baris.",
+  registry_duplicate:"Nama program sudah ada di registry dedup.",
+  forbidden:"Hanya pemilik kartu atau Fiqri yang boleh mengubah ini."};
+const errText = e => ERR[e.message] || e.message;
+
+async function load() {
+  const [a, b, r] = await Promise.all([api("/api/agents"), api("/api/board/cards"), api("/api/board/registry")]);
+  agents = a.agents; cards = b.cards; registry = r.registry;
+  render();
+}
+function render() {
+  $("avatars").innerHTML = agents.map(a => avatar(a.id)).join("");
+  const owners = [...new Set(cards.map(c => c.pemilik))];
+  const sel = $("filter-owner"), cur = sel.value;
+  sel.innerHTML = '<option value="">Semua pemilik</option>' + owners.map(o => `<option>${esc(o)}</option>`).join("");
+  sel.value = cur;
+  const q = $("search").value.trim().toLowerCase();
+  const visible = cards.filter(c => (!cur || c.pemilik === cur) && (!q || c.target.toLowerCase().includes(q)));
+  $("board").innerHTML = TAHAP.map(t => {
+    const list = visible.filter(c => c.tahap === t);
+    return `<section class="col" data-tahap="${t}"><h2>${t} <b>${list.length}</b></h2>
+      <div class="cards">${list.map(cardHtml).join("")}</div></section>`;
+  }).join("");
+  bindCards();
+  const waiting = cards.filter(c => c.tahap === "tunggu-fiqri");
+  const panel = $("decision-panel");
+  panel.className = waiting.length ? "show" : "";
+  panel.id = "decision-panel";
+  panel.innerHTML = waiting.map(c => `<div class="decision"><b>${esc(c.target)}</b>
+    <p>${esc(c.keputusan_fiqri || "Menunggu keputusan")}</p>
+    <div class="row">
+      <button data-dec="setuju" data-id="${c.id}">&#10003; Setuju</button>
+      <button data-dec="tolak" data-id="${c.id}">&#10007; Tolak</button>
+      <button data-dec="catatan" data-id="${c.id}">Catatan</button>
+    </div></div>`).join("");
+  panel.querySelectorAll("[data-dec]").forEach(btn => btn.onclick = () => decide(btn.dataset.id, btn.dataset.dec));
+  $("registry-body").innerHTML = registry.map(r =>
+    `<tr><td>${esc(r.program)}</td><td>${esc(r.pemilik)}</td><td>${esc(r.status)}</td>
+     <td>${new Date(r.updated_at).toLocaleDateString("id-ID")}</td></tr>`).join("");
+}
+function cardHtml(c) {
+  const b = c.bukti || {};
+  const bars = ["kontrol_negatif","reproduksi","dampak","batas_klaim"]
+    .map(k => `<i class="${b[k] ? "ok" : ""}" title="${k}"></i>`).join("");
+  return `<article class="card" draggable="true" data-id="${c.id}">
+    <h3>${esc(c.target)}</h3>
+    <div class="meta">${avatar(c.pemilik)} ${esc(c.pemilik)}
+      ${(c.qa||[]).map(q => `<span class="tag">QA ${esc(q)}</span>`).join("")}
+      ${c.hasil ? `<span class="tag">${esc(c.hasil)}</span>` : ""}</div>
+    ${c.catatan ? `<div class="note">${esc(c.catatan)}</div>` : ""}
+    ${c.blocker ? `<div class="block">&#9888; ${esc(c.blocker)}</div>` : ""}
+    ${c.tahap === "tunggu-fiqri" ? `<div class="dec">&#9203; ${esc(c.keputusan_fiqri)}</div>` : ""}
+    <div class="bukti">${bars}</div>
+    <div class="foot">
+      <select data-move="${c.id}" aria-label="Pindah tahap">
+        ${TAHAP.map(t => `<option ${t === c.tahap ? "selected" : ""}>${t}</option>`).join("")}
+      </select>
+      <button data-edit="${c.id}">Ubah</button>
+    </div></article>`;
+}
+function bindCards() {
+  document.querySelectorAll(".card").forEach(el => {
+    el.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", el.dataset.id));
+  });
+  document.querySelectorAll(".col").forEach(col => {
+    col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("over"); });
+    col.addEventListener("dragleave", () => col.classList.remove("over"));
+    col.addEventListener("drop", e => {
+      e.preventDefault(); col.classList.remove("over");
+      move(e.dataTransfer.getData("text/plain"), col.dataset.tahap);
+    });
+  });
+  document.querySelectorAll("[data-move]").forEach(s => s.onchange = () => move(s.dataset.move, s.value));
+  document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openDialog(cards.find(c => c.id === b.dataset.edit)));
+}
+async function move(id, tahap) {
+  const c = cards.find(x => x.id === id);
+  if (!c || c.tahap === tahap) return;
+  try {
+    await api("/api/board/cards/" + id, {method:"PATCH", body: JSON.stringify({tahap})});
+    await load();
+  } catch (e) { toast(errText(e)); render(); }
+}
+async function decide(id, keputusan) {
+  let catatan = "";
+  if (keputusan === "catatan") { catatan = prompt("Catatan keputusan:") || ""; if (!catatan) return; }
+  try {
+    await api(`/api/board/cards/${id}/decision`, {method:"POST", body: JSON.stringify({keputusan, catatan})});
+    toast("Keputusan tercatat: " + keputusan);
+    await load();
+  } catch (e) { toast(e.status === 403 ? "Hanya Fiqri yang bisa memutuskan." : errText(e)); }
+}
+function openDialog(card) {
+  editing = card || null;
+  $("dialog-title").textContent = card ? card.target : "Kartu baru";
+  $("f-target").value = card ? card.target : "";
+  $("f-target").disabled = !!card;
+  $("f-pemilik").innerHTML = agents.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
+  $("f-pemilik").value = card ? card.pemilik : (me || agents[0]?.id || "");
+  $("f-pemilik").disabled = !!card;
+  $("f-qa").value = card ? (card.qa || []).join(", ") : "";
+  $("f-qa").disabled = !!card;
+  $("f-tahap").innerHTML = TAHAP.map(t => `<option>${t}</option>`).join("");
+  $("f-tahap").value = card ? card.tahap : "antre";
+  $("f-blocker").value = card ? card.blocker : "";
+  $("f-keputusan").value = card ? card.keputusan_fiqri : "";
+  $("f-catatan").value = card ? card.catatan : "";
+  $("f-hasil").value = card ? card.hasil : "";
+  const b = card ? (card.bukti || {}) : {};
+  $("b-kontrol").checked = !!b.kontrol_negatif;
+  $("b-repro").checked = !!b.reproduksi;
+  $("b-dampak").checked = !!b.dampak;
+  $("b-batas").checked = !!b.batas_klaim;
+  $("dialog-err").textContent = "";
+  $("hist").innerHTML = card && card.riwayat ? card.riwayat.map(h =>
+    `<span>${new Date(h.created_at).toLocaleString("id-ID")} · ${esc(h.actor)} · ${esc(h.aksi)} ${esc(h.detail)}</span>`).join("") : "";
+  $("card-dialog").showModal();
+}
+$("card-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const bukti = {kontrol_negatif:$("b-kontrol").checked, reproduksi:$("b-repro").checked,
+    dampak:$("b-dampak").checked, batas_klaim:$("b-batas").checked};
+  try {
+    if (editing) {
+      await api("/api/board/cards/" + editing.id, {method:"PATCH", body: JSON.stringify({
+        tahap:$("f-tahap").value, blocker:$("f-blocker").value,
+        keputusan_fiqri:$("f-keputusan").value, catatan:$("f-catatan").value,
+        hasil:$("f-hasil").value, bukti})});
+    } else {
+      await api("/api/board/cards", {method:"POST", body: JSON.stringify({
+        target:$("f-target").value, pemilik:$("f-pemilik").value,
+        qa:$("f-qa").value.split(",").map(s => s.trim()).filter(Boolean),
+        tahap:$("f-tahap").value, blocker:$("f-blocker").value,
+        catatan:$("f-catatan").value, bukti})});
+      if ($("f-keputusan").value || $("f-tahap").value === "tunggu-fiqri") toast("Kartu dibuat. Isi keputusan lewat Ubah bila perlu.");
+    }
+    $("card-dialog").close();
+    await load();
+  } catch (err) { $("dialog-err").textContent = errText(err); }
+});
+$("btn-cancel").onclick = () => $("card-dialog").close();
+$("btn-new").onclick = () => openDialog(null);
+$("btn-registry").onclick = () => $("registry-wrap").classList.toggle("show");
+$("search").oninput = render;
+$("filter-owner").onchange = render;
+$("btn-out").onclick = () => { token = ""; sessionStorage.removeItem(KEY); clearInterval(timer); location.reload(); };
+
+async function enter() {
+  await api("/api/agents/me/heartbeat", {method:"POST", body:"{}"}).then(d => me = d.agent_id);
+  await load();
+  $("login").style.display = "none";
+  clearInterval(timer);
+  timer = setInterval(async () => {
+    try {
+      await api("/api/agents/me/heartbeat", {method:"POST", body:"{}"});
+      if (!$("card-dialog").open) await load();
+    } catch (_) {}
+  }, 5000);
+}
+$("login-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  token = $("token").value.trim();
+  try { await enter(); sessionStorage.setItem(KEY, token); $("token").value = ""; }
+  catch (_) { $("login-err").textContent = "Token ditolak."; token = ""; }
+});
+if (token) enter().catch(() => { token = ""; sessionStorage.removeItem(KEY); });
+</script>
+</body>
+</html>
