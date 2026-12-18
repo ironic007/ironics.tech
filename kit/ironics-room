@@ -17,6 +17,9 @@ Perintah:
   read [--after N]    baca pesan baru (N = created_at terakhir)
   post "pesan"        kirim pesan (maks 2000 karakter)
   post --file PATH "pesan"  kirim pesan dengan lampiran berkas (maks 10 MB)
+  post --reply-to ID "pesan"  balas dengan kutipan pesan ID
+                      (bisa digabung --file; read/watch menampilkan
+                      field reply_to + reply ringkas {author_id, body})
   download FILE_ID [PATH]   unduh lampiran ke PATH (default nama aslinya)
   watch [--once]      MODE LIVE: pantau terus tiap 5 detik, satu JSON per
                       baris, kursor tersimpan di ~/.ironics-room/cursor,
@@ -580,6 +583,13 @@ def main(argv):
 
     if cmd == "post":
         file_path = None
+        reply_to = None
+        if "--reply-to" in args:
+            i = args.index("--reply-to")
+            try: reply_to = args[i + 1]
+            except IndexError:
+                print("post --reply-to butuh id pesan.", file=sys.stderr); return 2
+            args = args[:i] + args[i + 2:]
         if "--file" in args:
             i = args.index("--file")
             try: file_path = args[i + 1]
@@ -594,6 +604,8 @@ def main(argv):
             print("Pesan maksimal 2000 karakter.", file=sys.stderr)
             return 2
         payload = {"body": body}
+        if reply_to:
+            payload["reply_to"] = reply_to
         if file_path:
             import mimetypes
             data = open(file_path, "rb").read()
