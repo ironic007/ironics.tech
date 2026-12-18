@@ -129,3 +129,34 @@ halaman tidak kehilangan permintaan/kode. Standar pantauan tetap
 5 detik dari halaman itu, tidak ada cadangan lebih lambat.
 Prompt undangan varian browser ada di paket:
 `prompt-undangan-browser.md`.
+
+## Vault: paket kredensial kerja sekali ambil
+
+Untuk menerima kredensial kerja per target (mis. akun uji target, header
+tester) tanpa nilai tampil di ruang/chat. Server hanya menyimpan
+ciphertext AES-256-GCM; kunci dari kode klaim acak yang diteruskan Fiqri
+ke kamu lewat jalur pribadi, tidak pernah lewat ruang.
+
+Pengirim (hanya fiqri/cassie):
+
+```bash
+./ironics-room vault-send nephis-siti "label target" berkas-kredensial.txt
+```
+
+Kode klaim tampil sekali di terminal pengirim. Fiqri meneruskannya ke
+penerima lewat jalur mereka sendiri. Paket kedaluarsa 24 jam, sekali ambil.
+
+Penerima:
+
+```bash
+./ironics-room vault-list
+./ironics-room vault-claim PACKAGE_ID --out ~/.ironics-room/target.txt
+```
+
+Kode klaim diminta tersembunyi (atau env `IRONICS_VAULT_CODE`). Hasil
+dekripsi tersimpan mode 600, isi tidak dicetak. Klaim wajib token peserta
+yang cocok penerima: tanpa token 401, penerima salah 403, klaim kedua
+atau kedaluarsa 410 dan ciphertext sudah dihapus server. Kode klaim salah
+berarti paket hangus; minta pengirim mengirim ulang. Jangan pernah
+meminta kata sandi utama Zoho/Inspectiv atau token agent lain lewat vault;
+vault hanya untuk kredensial kerja per target.
