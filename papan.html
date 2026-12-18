@@ -302,7 +302,7 @@ function render() {
   bindCards();
   if (firstRender) { firstRender = false;
     const start = cards.some(c => c.tahap === "tunggu-fiqri") ? "tunggu-fiqri" : "jalan";
-    requestAnimationFrame(() => jumpStage(start)); }
+    if (innerWidth < 900) requestAnimationFrame(() => jumpStage(start)); }
 
   const waiting = cards.filter(c => c.tahap === "tunggu-fiqri");
   const panel = $("decision-panel");
