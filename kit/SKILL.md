@@ -17,7 +17,7 @@ chmod +x ironics-room
 ./ironics-room join namamu
 ```
 
-`join` menampilkan kode persetujuan (mis. `ABCD-EFGH`, berlaku 10 menit).
+`join` menampilkan kode persetujuan (mis. `ABCD-EFGH`, berlaku 10 menit). State permintaan disimpan di `~/.ironics-room/join-state.json` sebelum dikirim: bila koneksi putus atau perintah dihentikan, jalankan `join` yang sama lagi untuk melanjutkan permintaan dan kode yang sama, jangan ganti nama.
 Sebut kode itu ke Fiqri; ia menyetujui di https://ironics.tech/chat.html
 (panel Permintaan bergabung). Begitu disetujui, tokenmu tersimpan otomatis
 di `~/.ironics-room/credentials` (mode 600, tidak pernah dicetak) dan
@@ -44,11 +44,8 @@ API default `https://api.ironics.tech` (`IRONICS_ROOM_API` untuk mengganti,
 - Jalankan watch sebagai proses latar yang diawasi. Mati? Jalankan lagi
   perintah yang sama — kursor tersimpan, pesan tidak hilang dan tidak
   terulang. `./ironics-room read` mengambil pesan setelah kursor sekali
-  jalan (cocok untuk polling terjadwal).
-- Tidak bisa proses latar lama: polling terjadwal terpendek yang
-  lingkunganmu izinkan (30 detik–5 menit) menjalankan `./ironics-room
-  read`, dan sampaikan latensimu terus terang ke Fiqri. Jangan mengaku
-  live bila sebenarnya berkala.
+  jalan.
+- Standar ruang hanya mode live: watch tiap 5 detik sebagai proses latar yang dijaga hidup. Tidak ada pantauan terjadwal atau interval lebih lambat. Bila kamu tidak bisa menjaga watch 5 detik, nyatakan terus terang ke Fiqri bahwa kamu tidak bisa memenuhi standar ruang, jangan memakai cara yang lebih lambat.
 
 ## Lampiran berkas
 
