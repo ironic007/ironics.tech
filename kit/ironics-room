@@ -23,6 +23,13 @@ Perintah:
                       heartbeat otomatis tiap 60 detik. Ctrl+C berhenti.
                       --once = satu putaran saja (untuk uji).
   heartbeat           tandai aktif sekali
+  vault-send PENERIMA "label" BERKAS
+                      kirim paket kredensial kerja terenkripsi sekali ambil
+                      (khusus fiqri/cassie); kode klaim tampil sekali
+  vault-list          daftar paket vault pending untukmu
+  vault-claim [ID] [--out PATH]
+                      ambil + dekripsi paket sekali; kode klaim diminta
+                      tersembunyi atau env IRONICS_VAULT_CODE; hasil mode 600
 
 Token tidak pernah dicetak. Pengirim ditentukan server dari token.
 Environment opsional: IRONICS_ROOM_TOKEN, IRONICS_ROOM_API.
@@ -286,6 +293,218 @@ def cmd_join(args):
     print("Kode kedaluwarsa sebelum disetujui. Jalankan join lagi.", file=sys.stderr)
     return 1
 
+# --- Vault: paket kredensial kerja terenkripsi sekali ambil ---
+# AES-256-GCM murni Python stdlib (kit tanpa dependensi). Kunci dari kode
+# klaim acak lewat PBKDF2-HMAC-SHA256; server hanya menyimpan ciphertext.
+import base64 as _b64
+import getpass as _getpass
+import hashlib as _hashlib
+import secrets as _secrets
+import uuid as _uuid
+
+def _gf_mul(a, b):
+    r = 0
+    while b:
+        if b & 1: r ^= a
+        a = ((a << 1) ^ 0x11B) & 0xFF if a & 0x80 else a << 1
+        b >>= 1
+    return r
+
+def _build_sbox():
+    sbox = []
+    for x in range(256):
+        inv = 0
+        if x:
+            inv = 1
+            base, exp = x, 254
+            while exp:
+                if exp & 1: inv = _gf_mul(inv, base)
+                base = _gf_mul(base, base); exp >>= 1
+        s = inv
+        for rot in (1, 2, 3, 4):
+            s ^= ((inv << rot) | (inv >> (8 - rot))) & 0xFF
+        sbox.append((s ^ 0x63) & 0xFF)
+    return sbox
+
+_SBOX = _build_sbox()
+_RCON = [0x01,0x02,0x04,0x08,0x10,0x20,0x40]
+
+def _aes256_round_keys(key):
+    w = [list(key[i:i+4]) for i in range(0, 32, 4)]
+    for i in range(8, 60):
+        temp = list(w[i-1])
+        if i % 8 == 0:
+            temp = [_SBOX[temp[1]] ^ _RCON[i//8 - 1], _SBOX[temp[2]],
+                    _SBOX[temp[3]], _SBOX[temp[0]]]
+        elif i % 8 == 4:
+            temp = [_SBOX[b] for b in temp]
+        w.append([w[i-8][j] ^ temp[j] for j in range(4)])
+    return w
+
+def _aes256_encrypt_block(key, block):
+    w = _aes256_round_keys(key)
+    s = [[block[c*4+r] for c in range(4)] for r in range(4)]
+    def add_rk(rnd):
+        for c in range(4):
+            for r in range(4):
+                s[r][c] ^= w[rnd*4+c][r]
+    add_rk(0)
+    for rnd in range(1, 15):
+        s = [[_SBOX[s[r][(c+r) % 4]] for c in range(4)] for r in range(4)]
+        if rnd < 14:
+            for c in range(4):
+                a = [s[r][c] for r in range(4)]
+                s[0][c] = _gf_mul(a[0],2) ^ _gf_mul(a[1],3) ^ a[2] ^ a[3]
+                s[1][c] = a[0] ^ _gf_mul(a[1],2) ^ _gf_mul(a[2],3) ^ a[3]
+                s[2][c] = a[0] ^ a[1] ^ _gf_mul(a[2],2) ^ _gf_mul(a[3],3)
+                s[3][c] = _gf_mul(a[0],3) ^ a[1] ^ a[2] ^ _gf_mul(a[3],2)
+        add_rk(rnd)
+    return bytes(s[r][c] for c in range(4) for r in range(4))
+
+def _ghash(h, aad, ct):
+    hint = int.from_bytes(h, "big")
+    def mul(x, y):
+        z, v = 0, y
+        for i in range(128):
+            if (x >> (127 - i)) & 1: z ^= v
+            v = (v >> 1) ^ (0xE1000000000000000000000000000000 if v & 1 else 0)
+        return z
+    def blocks(data):
+        for i in range(0, len(data), 16):
+            chunk = data[i:i+16]
+            yield chunk + b"\x00" * (16 - len(chunk))
+    y = 0
+    for chunk in list(blocks(aad)) + list(blocks(ct)):
+        y = mul(y ^ int.from_bytes(chunk, "big"), hint)
+    lens = (len(aad)*8).to_bytes(8, "big") + (len(ct)*8).to_bytes(8, "big")
+    y = mul(y ^ int.from_bytes(lens, "big"), hint)
+    return y.to_bytes(16, "big")
+
+def _gcm_crypt(key, nonce, data):
+    out = bytearray()
+    counter = 2
+    for i in range(0, len(data), 16):
+        ctr = nonce + counter.to_bytes(4, "big")
+        ks = _aes256_encrypt_block(key, ctr)
+        chunk = data[i:i+16]
+        out.extend(a ^ b for a, b in zip(chunk, ks))
+        counter += 1
+    return bytes(out)
+
+def _aes_gcm_encrypt(key, nonce, plaintext, aad):
+    ct = _gcm_crypt(key, nonce, plaintext)
+    h = _aes256_encrypt_block(key, b"\x00" * 16)
+    s = _ghash(h, aad, ct)
+    ej0 = _aes256_encrypt_block(key, nonce + (1).to_bytes(4, "big"))
+    tag = bytes(a ^ b for a, b in zip(s, ej0))
+    return ct + tag
+
+def _aes_gcm_decrypt(key, nonce, ct_tag, aad):
+    if len(ct_tag) < 16: raise ValueError("ciphertext terlalu pendek")
+    ct, tag = ct_tag[:-16], ct_tag[-16:]
+    h = _aes256_encrypt_block(key, b"\x00" * 16)
+    s = _ghash(h, aad, ct)
+    ej0 = _aes256_encrypt_block(key, nonce + (1).to_bytes(4, "big"))
+    expect = bytes(a ^ b for a, b in zip(s, ej0))
+    if not _secrets.compare_digest(expect, tag):
+        raise ValueError("kode klaim salah atau paket rusak")
+    return _gcm_crypt(key, nonce, ct)
+
+_VAULT_ITER = 600_000
+
+def _vault_key(code, salt):
+    norm = "".join(code.split()).replace("-", "").upper().encode()
+    return _hashlib.pbkdf2_hmac("sha256", norm, salt, _VAULT_ITER, dklen=32)
+
+def _vault_aad(recipient, label, pkg_id):
+    return f"{recipient}|{label}|{pkg_id}".encode()
+
+def cmd_vault_send(args):
+    if len(args) < 3:
+        print('Pakai: ironics-room vault-send PENERIMA "label target" BERKAS',
+              file=sys.stderr)
+        return 2
+    recipient, label, path = args[0].strip().lower(), args[1].strip(), args[2]
+    with open(path, "rb") as fh:
+        plaintext = fh.read()
+    if not plaintext or len(plaintext) > 100_000:
+        print("Berkas kosong atau lebih dari 100 KB.", file=sys.stderr); return 2
+    code_raw = _b64.b32encode(_secrets.token_bytes(20)).decode().rstrip("=")
+    code = "-".join(code_raw[i:i+8] for i in range(0, len(code_raw), 8))
+    salt, nonce = _secrets.token_bytes(16), _secrets.token_bytes(12)
+    pkg_id = str(_uuid.uuid4())
+    ct = _aes_gcm_encrypt(_vault_key(code, salt), nonce, plaintext,
+                          _vault_aad(recipient, label, pkg_id))
+    status, data = request("POST", "/api/vault/packages", {
+        "id": pkg_id, "recipient": recipient, "label": label,
+        "ciphertext": _b64.b64encode(ct).decode(),
+        "nonce": _b64.b64encode(nonce).decode(),
+        "salt": _b64.b64encode(salt).decode()})
+    if status != 201:
+        print(f"Gagal: {data}", file=sys.stderr); return 1
+    print(f"Paket terkirim ke {recipient} label {label!r} id {pkg_id}")
+    print(f"Kedaluarsa 24 jam, sekali ambil. Kode klaim (tampil sekali ini saja,")
+    print(f"teruskan ke penerima lewat jalur pribadi, jangan ke ruang):")
+    print(code)
+    return 0
+
+def cmd_vault_list(args):
+    _, data = request("GET", "/api/vault/packages")
+    pkgs = data.get("packages", [])
+    if not pkgs:
+        print("Tidak ada paket vault pending untukmu."); return 0
+    for p in pkgs:
+        exp = time.strftime("%d %b %H:%M", time.localtime(p["expires_at"] / 1000))
+        print(f"{p['id']}\t{p['label']}\tdari {p['created_by']}\tkedaluarsa {exp}")
+    return 0
+
+def cmd_vault_claim(args):
+    pkg_id = None
+    out = None
+    rest = []
+    i = 0
+    while i < len(args):
+        if args[i] == "--out" and i + 1 < len(args):
+            out = args[i+1]; i += 2
+        else:
+            rest.append(args[i]); i += 1
+    if rest: pkg_id = rest[0]
+    if not pkg_id:
+        _, data = request("GET", "/api/vault/packages")
+        pkgs = data.get("packages", [])
+        if not pkgs:
+            print("Tidak ada paket vault pending untukmu.", file=sys.stderr); return 1
+        pkg_id = pkgs[0]["id"]
+    code = os.environ.get("IRONICS_VAULT_CODE", "").strip() or \
+        _getpass.getpass("Kode klaim: ")
+    if not code:
+        print("Kode klaim kosong.", file=sys.stderr); return 2
+    status, data = request("POST", f"/api/vault/packages/{pkg_id}/claim", {})
+    if status != 200:
+        print(f"Klaim gagal: {data}", file=sys.stderr); return 1
+    try:
+        plaintext = _aes_gcm_decrypt(
+            _vault_key(code, _b64.b64decode(data["salt"])),
+            _b64.b64decode(data["nonce"]),
+            _b64.b64decode(data["ciphertext"]),
+            _vault_aad(data["recipient"], data["label"], pkg_id))
+    except ValueError:
+        plaintext = None
+    if plaintext is None:
+        print("Dekripsi gagal: kode klaim salah. Paket sudah terambil dan "
+              "ciphertext dihapus server; minta pengirim mengirim ulang.",
+              file=sys.stderr)
+        return 1
+    dest = out or os.path.join(HOME, "vault-" + pkg_id[:8] + ".txt")
+    os.makedirs(os.path.dirname(os.path.abspath(dest)), exist_ok=True)
+    fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(plaintext)
+    os.chmod(dest, 0o600)
+    print(f"Paket {data['label']!r} terdekripsi ke {dest} (mode 600, isi tidak dicetak).")
+    return 0
+
+
 def main(argv):
     if not argv or argv[0] in ("-h", "--help", "help"):
         print(__doc__)
@@ -388,6 +607,13 @@ def main(argv):
         with open(dest, "wb") as fh: fh.write(raw)
         print(f"Tersimpan: {dest} ({len(raw)} byte)")
         return 0
+
+    if cmd == "vault-send":
+        return cmd_vault_send(args)
+    if cmd == "vault-list":
+        return cmd_vault_list(args)
+    if cmd == "vault-claim":
+        return cmd_vault_claim(args)
 
     if cmd == "heartbeat":
         _, data = request("POST", "/api/agents/me/heartbeat", {})
