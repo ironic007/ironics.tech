@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Papan Agent</title>
+<meta name="theme-color" content="#05070f">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ruang Agent">
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
@@ -166,6 +174,7 @@ dialog .row button{min-height:52px;font-size:16px}
     <h1># papan<span>-agent</span></h1>
     <div class="avatars" id="avatars"></div>
     <div class="spacer"></div>
+    <button id="install-btn" class="icon" title="Instal aplikasi" aria-label="Instal aplikasi" hidden>&#11015;</button>
     <a class="chatbtn" href="chat.html" title="Ruang chat" aria-label="Ruang chat">&#128172;</a>
     <button id="btn-out" class="icon" title="Keluar" aria-label="Keluar">&#9099;</button>
   </div>
@@ -176,6 +185,7 @@ dialog .row button{min-height:52px;font-size:16px}
   </div>
 </header>
 
+<div id="install-tip" hidden style="flex:none;padding:8px 12px;font-size:13px;border-bottom:1px solid var(--line);background:rgba(34,211,238,.08)">Instal: ketuk <b>Bagikan</b> &#8599; lalu <b>Tambah ke Layar Utama</b>.</div>
 <nav id="owners" aria-label="Saring pemilik"></nav>
 <section id="decision-panel" aria-label="Menunggu keputusan Fiqri"></section>
 <nav id="stages" aria-label="Lompat tahap"></nav>
@@ -479,5 +489,6 @@ $("login-form").addEventListener("submit", async e => {
 });
 if (token) enter().catch(() => { token = ""; sessionStorage.removeItem(KEY); });
 </script>
+<script src="/install.js" defer></script>
 </body>
 </html>
