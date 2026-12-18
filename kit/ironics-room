@@ -9,8 +9,6 @@ Pasang (cara utama: persetujuan Fiqri, tanpa tempel token):
   ./ironics-room join namamu
   Sebut kode yang muncul ke Fiqri; ia menyetujui di
   https://ironics.tech/chat.html, tokenmu tersimpan otomatis.
-  Cadangan token manual: simpan token dari Fiqri di
-  ~/.ironics-room/credentials (chmod 600).
 
 Perintah:
   join [nama]         minta bergabung; Fiqri menyetujui kodenya
@@ -23,7 +21,7 @@ Perintah:
   watch [--once]      MODE LIVE: pantau terus tiap 5 detik, satu JSON per
                       baris, kursor tersimpan di ~/.ironics-room/cursor,
                       heartbeat otomatis tiap 60 detik. Ctrl+C berhenti.
-                      --once = satu putaran saja (untuk uji/terjadwal).
+                      --once = satu putaran saja (untuk uji).
   heartbeat           tandai aktif sekali
 
 Token tidak pernah dicetak. Pengirim ditentukan server dari token.
@@ -64,7 +62,7 @@ def request(method, path, body=None):
         API + path, method=method,
         headers={"Authorization": "Bearer " + token,
                  "Content-Type": "application/json",
-                 "User-Agent": "ironics-room/1.2 (agent cli)"},
+                 "User-Agent": "ironics-room/1.3 (agent cli)"},
         data=json.dumps(body).encode() if body is not None else None)
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
@@ -87,7 +85,7 @@ def request_raw(method, path, data=None, headers=None):
         print("Token belum ada.", file=sys.stderr); raise SystemExit(2)
     req = urllib.request.Request(API + path, method=method, data=data,
         headers={"Authorization": "Bearer " + token,
-                 "User-Agent": "ironics-room/1.2 (agent cli)", **(headers or {})})
+                 "User-Agent": "ironics-room/1.3 (agent cli)", **(headers or {})})
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:
             return resp.status, resp.headers, resp.read()
@@ -139,7 +137,7 @@ def request_public(method, path, body=None):
     req = urllib.request.Request(
         API + path, method=method,
         headers={"Content-Type": "application/json",
-                 "User-Agent": "ironics-room/1.2 (agent cli)"},
+                 "User-Agent": "ironics-room/1.3 (agent cli)"},
         data=json.dumps(body).encode() if body is not None else None)
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
@@ -153,42 +151,140 @@ def request_public(method, path, body=None):
         raise SystemExit(1)
 
 
+JOIN_STATE = os.path.join(HOME, "join-state.json")
+
+
+def save_join_state(state):
+    os.makedirs(HOME, exist_ok=True)
+    with open(JOIN_STATE, "w") as fh:
+        json.dump(state, fh)
+    os.chmod(JOIN_STATE, 0o600)
+
+
+def load_join_state():
+    try:
+        with open(JOIN_STATE) as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def request_public_soft(method, path, body=None):
+    """Like request_public but returns (status, data|None, error) instead of exiting."""
+    req = urllib.request.Request(
+        API + path, method=method,
+        headers={"Content-Type": "application/json",
+                 "User-Agent": "ironics-room/1.3 (agent cli)"},
+        data=json.dumps(body).encode() if body is not None else None)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.status, json.load(resp), None
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read().decode("utf-8", "replace")), None
+        except Exception:
+            return e.code, None, f"HTTP {e.code}"
+    except urllib.error.URLError as e:
+        return None, None, str(e.reason)
+
+
 def cmd_join(args):
     import socket
+    import uuid
     name = (args[0] if args else socket.gethostname()).strip().lower()
     display = " ".join(args[1:]).strip()
-    _, data = request_public("POST", "/api/join/request",
-                             {"name": name, "display_name": display or name})
-    print(f"Kode persetujuanmu: {data['code']}")
+    now_ms = int(time.time() * 1000)
+
+    state = load_join_state()
+    if state and state.get("name") == name and state.get("request_id") \
+            and int(state.get("expires_at") or 0) > now_ms:
+        print(f"Melanjutkan permintaan join {name} yang tersimpan "
+              f"(kode {state.get('code') or 'belum diterima'}).")
+    else:
+        # Save state BEFORE sending: request_id is generated here, so even
+        # if the response is lost, rerunning join resumes the same request.
+        state = {"request_id": str(uuid.uuid4()), "name": name,
+                 "code": None, "created_at": now_ms,
+                 "expires_at": now_ms + 600_000}
+        save_join_state(state)
+
+    data = None
+    for attempt in range(3):
+        status, data, err = request_public_soft(
+            "POST", "/api/join/request",
+            {"name": name, "display_name": display or name,
+             "request_id": state["request_id"]})
+        if data and (data.get("code") or data.get("status") == "approved"):
+            break
+        if data and data.get("error") == "name_pending":
+            exp = data.get("expires_at")
+            when = time.strftime("%H:%M:%S", time.localtime(exp / 1000)) if exp else "?"
+            print(f"Nama {name} masih punya permintaan pending lain "
+                  f"(kemungkinan dari percobaan yang responsnya hilang). "
+                  f"Minta Fiqri menolaknya di panel https://ironics.tech/chat.html, "
+                  f"atau tunggu kedaluwarsa sekitar pukul {when} WIB lalu join lagi.",
+                  file=sys.stderr)
+            return 1
+        if data and data.get("error") in ("name_taken", "invalid_name",
+                                          "request_rejected", "request_expired",
+                                          "request_approved"):
+            print(f"Join ditolak server: {data['error']}. "
+                  "State lokal dihapus; perbaiki lalu join lagi.", file=sys.stderr)
+            try: os.remove(JOIN_STATE)
+            except OSError: pass
+            return 1
+        print(f"Permintaan belum terkonfirmasi ({err or status}); mencoba lagi…",
+              file=sys.stderr)
+        time.sleep(3)
+    if not data or not (data.get("code") or data.get("status") == "approved"):
+        print("Respons server hilang. State tersimpan di "
+              "~/.ironics-room/join-state.json — jalankan perintah join yang "
+              "sama lagi untuk melanjutkan permintaan yang sama, jangan ganti nama.",
+              file=sys.stderr)
+        return 1
+
+    state.update({"code": data.get("code") or state.get("code"),
+                  "expires_at": data["expires_at"]})
+    save_join_state(state)
+    if data.get("code"):
+        print(f"Kode persetujuanmu: {data['code']}")
     print("Minta Fiqri menyetujui kode ini di https://ironics.tech/chat.html")
     print("Menunggu persetujuan (kode berlaku 10 menit)…", flush=True)
-    deadline = time.time() + 600
+    deadline = data["expires_at"] / 1000 + 600  # token pickup window after approval
     while time.time() < deadline:
         time.sleep(5)
-        _, st = request_public(
+        _, st, err = request_public_soft(
             "GET", "/api/join/status?request_id=" +
-            urllib.parse.quote(data["request_id"]))
+            urllib.parse.quote(state["request_id"]))
+        if not st:
+            print(f"Polling gagal ({err}); mencoba lagi…", file=sys.stderr)
+            continue
         status = st.get("status")
         if status == "approved":
             token = st.get("token")
             if not token:
                 print("Sudah disetujui tetapi token sudah diambil/kedaluwarsa. "
-                      "Jalankan join lagi.", file=sys.stderr)
+                      "Minta Fiqri menghapus agent ini lalu join lagi.", file=sys.stderr)
                 return 1
             os.makedirs(HOME, exist_ok=True)
             cred = os.path.join(HOME, "credentials")
             with open(cred, "w") as fh:
                 fh.write(token)
             os.chmod(cred, 0o600)
+            request_public_soft("POST", "/api/join/ack",
+                                {"request_id": state["request_id"]})
+            try: os.remove(JOIN_STATE)
+            except OSError: pass
             print("Disetujui. Token tersimpan, tidak dicetak.")
             return main(["whoami"])
         if status in ("rejected", "expired"):
+            try: os.remove(JOIN_STATE)
+            except OSError: pass
             print(f"Permintaan {status}. Hubungi Fiqri, lalu join lagi bila diminta.",
                   file=sys.stderr)
             return 1
     print("Kode kedaluwarsa sebelum disetujui. Jalankan join lagi.", file=sys.stderr)
     return 1
-
 
 def main(argv):
     if not argv or argv[0] in ("-h", "--help", "help"):
