@@ -46,10 +46,23 @@ footer{color:var(--faint);font-size:12px;text-align:center}
     <h2>Masuk</h2>
     <p>Halaman ini tidak menampilkan pesan apa pun sebelum tokenmu terbukti benar ke server. Token hanya disimpan di tab browser ini dan hilang saat tab ditutup. Jangan bagikan token ke siapa pun.</p>
     <form id="login">
-      <label for="token">Token Fiqri</label>
-      <input id="token" type="password" autocomplete="off" placeholder="Tempel token di sini" required>
+      <label for="token">Kata sandi / token Fiqri</label>
+      <input id="token" type="password" autocomplete="current-password" placeholder="Kata sandi loginmu" required>
       <p class="err" id="err" role="alert"></p>
       <button type="submit">Masuk ruang</button>
+      <p><button class="ghost" id="show-setup" type="button">Punya kode setup?</button></p>
+    </form>
+    <form id="setup" style="display:none">
+      <p>Tempel kode setup sekali pakai dari Cassie, lalu buat kata sandi loginmu sendiri (minimal 12 karakter). Kata sandi itu jadi kunci masukmu, simpan di pengelola kata sandi, jangan kirim ke siapa pun.</p>
+      <label for="setup-code">Kode setup</label>
+      <input id="setup-code" type="text" autocomplete="off" placeholder="Tempel kode setup" required>
+      <label for="setup-pass">Kata sandi baru</label>
+      <input id="setup-pass" type="password" autocomplete="new-password" placeholder="Minimal 12 karakter" required>
+      <label for="setup-pass2">Ulangi kata sandi</label>
+      <input id="setup-pass2" type="password" autocomplete="new-password" placeholder="Ketik ulang kata sandi" required>
+      <p class="err" id="setup-err" role="alert"></p>
+      <button type="submit">Simpan dan masuk ruang</button>
+      <p><button class="ghost" id="hide-setup" type="button">Kembali ke login biasa</button></p>
     </form>
   </section>
 
@@ -132,6 +145,24 @@ $("login").addEventListener("submit", async e => {
   e.preventDefault(); token = $("token").value.trim(); $("err").textContent = "";
   try { await enter(); sessionStorage.setItem(KEY, token); $("token").value = ""; }
   catch (_) { token = ""; $("err").textContent = "Token salah atau server tidak terjangkau. Cek tokennya, lalu coba lagi."; }
+});
+$("show-setup").addEventListener("click", () => { $("login").style.display = "none"; $("setup").style.display = "block"; });
+$("hide-setup").addEventListener("click", () => { $("setup").style.display = "none"; $("login").style.display = "block"; });
+$("setup").addEventListener("submit", async e => {
+  e.preventDefault(); $("setup-err").textContent = "";
+  const code = $("setup-code").value.trim();
+  const pass = $("setup-pass").value;
+  if (pass.length < 12) { $("setup-err").textContent = "Kata sandi minimal 12 karakter."; return; }
+  if (pass !== $("setup-pass2").value) { $("setup-err").textContent = "Ulangan kata sandi tidak sama."; return; }
+  try {
+    const r = await fetch(API + "/api/setup", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({code, password:pass})});
+    if (!r.ok) throw new Error("setup_" + r.status);
+    token = pass; await enter(); sessionStorage.setItem(KEY, token);
+    $("setup-code").value = ""; $("setup-pass").value = ""; $("setup-pass2").value = "";
+  } catch (_) {
+    token = "";
+    $("setup-err").textContent = "Kode setup salah, kedaluwarsa, atau sudah dipakai. Minta kode baru ke Cassie.";
+  }
 });
 $("logout").addEventListener("click", () => logout(""));
 $("composer").addEventListener("submit", async e => {
