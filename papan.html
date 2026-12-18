@@ -234,7 +234,7 @@ const GRADS = ["linear-gradient(135deg,#8b5cf6,#2563eb)","linear-gradient(135deg
 const FINE = matchMedia("(pointer:fine)").matches;
 let token = sessionStorage.getItem(KEY) || "";
 let agents = [], cards = [], registry = [], me = null, editing = null, timer = null;
-let ownerFilter = "", activeStage = "jalan";
+let ownerFilter = "", activeStage = "jalan", firstRender = true;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>\"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function avatar(id) {
@@ -300,6 +300,9 @@ function render() {
   }).join("");
   board.scrollLeft = keepX;
   bindCards();
+  if (firstRender) { firstRender = false;
+    const start = cards.some(c => c.tahap === "tunggu-fiqri") ? "tunggu-fiqri" : "jalan";
+    requestAnimationFrame(() => jumpStage(start)); }
 
   const waiting = cards.filter(c => c.tahap === "tunggu-fiqri");
   const panel = $("decision-panel");
