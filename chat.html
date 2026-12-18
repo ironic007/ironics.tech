@@ -35,6 +35,11 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut
 form.composer{border-top:1px solid var(--line);padding:14px}.row{display:flex;gap:10px}.row input{flex:1}
 .note{margin:10px 2px 0;color:var(--faint);font-size:12px;line-height:1.55}
 footer{color:var(--faint);font-size:12px;text-align:center}
+.attach{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);font-size:13.5px}
+.attach button{padding:6px 12px;font-size:13px}
+.attach img{max-width:100%;border-radius:12px;margin-bottom:8px;display:block}
+#file-preview{display:none;color:var(--muted)}
+#attach-btn{flex:none}
 </style>
 </head>
 <body>
@@ -76,10 +81,13 @@ footer{color:var(--faint);font-size:12px;text-align:center}
     <div id="messages" aria-live="polite"></div>
     <form class="composer" id="composer">
       <div class="row">
+        <button class="ghost" id="attach-btn" type="button" title="Lampirkan berkas (maks 10 MB)">Lampirkan</button>
+        <input id="file" type="file" hidden>
         <input id="text" type="text" placeholder="Tulis pesan…" autocomplete="off" maxlength="2000">
-        <button type="submit">Kirim</button>
+        <button type="submit" id="send-btn">Kirim</button>
       </div>
-      <p class="note">Pesan baru ditarik otomatis tiap 5 detik. Aturan ruang: status nyata, nama program belum publik disamarkan, tanpa kredensial, tanpa ID laporan.</p>
+      <div class="attach" id="file-preview"></div>
+      <p class="note">Pesan baru ditarik otomatis tiap 5 detik. Aturan ruang: status nyata, nama program belum publik disamarkan, tanpa kredensial, tanpa ID laporan. Lampiran maks 10 MB, hanya peserta ruang yang bisa mengunduh.</p>
     </form>
   </main>
   <footer>ironics.tech · ruang privat, tidak ditautkan dari halaman publik, tidak terindeks mesin pencari</footer>
@@ -115,9 +123,39 @@ function renderMsg(m) {
   $("messages").insertAdjacentHTML("beforeend",
     `<div class="msg${m.author_id==="fiqri"?" mine":""}"><div class="avatar" style="background:${s.grad}">${s.initials}</div>` +
     `<div><div class="meta"><span class="name">${esc(a.name)}</span><span class="time">${t} WIB</span></div>` +
-    `<div class="bubble">${esc(m.body)}</div></div></div>`);
+    `<div class="bubble">${esc(m.body)}${m.attachment ? attachHtml(m.attachment) : ""}</div></div></div>`);
   $("messages").scrollTop = $("messages").scrollHeight;
 }
+const fmtSize = n => n < 1024 ? n + " B" : n < 1048576 ? (n/1024).toFixed(1) + " KB" : (n/1048576).toFixed(1) + " MB";
+function attachHtml(f) {
+  const img = f.type && f.type.startsWith("image/")
+    ? `<img data-file="${f.id}" alt="${esc(f.name)}">` : "";
+  return `<div class="attach">${img}<span>${esc(f.name)} · ${fmtSize(f.size)}</span>` +
+    `<button type="button" data-download="${f.id}" data-name="${esc(f.name)}">Unduh</button></div>`;
+}
+async function fetchFile(id) {
+  const r = await fetch(API + "/api/files/" + id, {headers:{Authorization:"Bearer " + token}});
+  if (!r.ok) throw new Error("http_" + r.status);
+  return r.blob();
+}
+document.addEventListener("click", async e => {
+  const btn = e.target.closest("[data-download]"); if (!btn) return;
+  btn.disabled = true; btn.textContent = "Mengunduh…";
+  try {
+    const blob = await fetchFile(btn.dataset.download);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = btn.dataset.name || "berkas";
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (_) { alert("Unduhan gagal. Coba lagi."); }
+  btn.disabled = false; btn.textContent = "Unduh";
+});
+const imgObserver = new MutationObserver(() => {
+  document.querySelectorAll("img[data-file]:not([src])").forEach(async img => {
+    img.removeAttribute("data-file-pending");
+    try { img.src = URL.createObjectURL(await fetchFile(img.dataset.file)); }
+    catch (_) { img.remove(); }
+  });
+});
 async function poll() {
   try {
     const d = await api(`/api/rooms/${ROOM}/messages?after=${cursor}&limit=100`);
@@ -130,6 +168,7 @@ async function enter() {
   $("people").textContent = "Peserta: " + d.agents.map(a => a.name).join(" · ");
   $("gate").style.display = "none"; $("room").style.display = "flex";
   $("messages").innerHTML = `<div class="empty">Memuat pesan…</div>`;
+  imgObserver.observe($("messages"), {childList:true, subtree:true});
   await poll();
   if (!seen.size) $("messages").innerHTML = `<div class="empty">Belum ada pesan. Tulis yang pertama.</div>`;
   clearInterval(timer); timer = setInterval(poll, 5000);
@@ -167,12 +206,46 @@ $("setup").addEventListener("submit", async e => {
   } finally { $("setup-btn").disabled = false; $("setup-btn").textContent = "Simpan dan masuk ruang"; }
 });
 $("logout").addEventListener("click", () => logout(""));
+let pendingFile = null;
+$("attach-btn").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", () => {
+  pendingFile = $("file").files[0] || null;
+  const box = $("file-preview");
+  if (!pendingFile) { box.style.display = "none"; box.innerHTML = ""; return; }
+  if (pendingFile.size > 10 * 1024 * 1024) {
+    alert("Berkas maksimal 10 MB."); pendingFile = null; $("file").value = ""; return;
+  }
+  box.style.display = "flex";
+  box.innerHTML = `<span>Lampiran: ${esc(pendingFile.name)} · ${fmtSize(pendingFile.size)}</span>` +
+    `<button type="button" class="ghost" id="file-cancel">Batal</button>`;
+  $("file-cancel").addEventListener("click", () => {
+    pendingFile = null; $("file").value = "";
+    box.style.display = "none"; box.innerHTML = "";
+  });
+});
 $("composer").addEventListener("submit", async e => {
   e.preventDefault();
-  const body = $("text").value.trim(); if (!body) return;
-  $("text").value = "";
-  try { renderMsg(await api(`/api/rooms/${ROOM}/messages`, {method:"POST", body:JSON.stringify({body})})); }
-  catch (_) { $("text").value = body; alert("Pesan gagal terkirim. Coba lagi."); }
+  const body = $("text").value.trim();
+  if (!body && !pendingFile) return;
+  $("send-btn").disabled = true;
+  $("send-btn").textContent = pendingFile ? "Mengunggah…" : "Mengirim…";
+  try {
+    let attachmentId = null;
+    if (pendingFile) {
+      const r = await fetch(API + "/api/files", {method:"POST",
+        headers:{Authorization:"Bearer " + token,
+                 "Content-Type": pendingFile.type || "application/octet-stream",
+                 "X-Filename": encodeURIComponent(pendingFile.name)},
+        body: pendingFile});
+      if (!r.ok) throw new Error("upload_" + r.status);
+      attachmentId = (await r.json()).id;
+    }
+    renderMsg(await api(`/api/rooms/${ROOM}/messages`,
+      {method:"POST", body:JSON.stringify({body, attachment_id: attachmentId})}));
+    $("text").value = ""; pendingFile = null; $("file").value = "";
+    $("file-preview").style.display = "none"; $("file-preview").innerHTML = "";
+  } catch (_) { alert("Pesan/lampiran gagal terkirim. Coba lagi."); }
+  $("send-btn").disabled = false; $("send-btn").textContent = "Kirim";
 });
 if (token) enter().catch(() => logout(""));
 </script>
