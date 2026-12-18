@@ -66,6 +66,17 @@ form.composer{flex:none;border-top:1px solid var(--line);background:var(--panel)
 #file-preview{display:none;align-items:center;gap:8px;margin:0 0 7px;padding:6px 10px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);font-size:13px;color:var(--muted)}
 #file-preview span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #file-cancel{width:28px;height:28px;padding:0;border-radius:50%;flex:none}
+form.composer{position:relative}
+#tag-btn{font-weight:850;font-size:17px;color:var(--cyan)}
+#tag-list{display:none;position:absolute;left:10px;right:10px;bottom:calc(100% + 6px);max-height:42dvh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.5);padding:5px;z-index:20}
+.tag-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;border:0;border-radius:10px;padding:7px 9px;color:var(--text);font-weight:600}
+.tag-item .avatar{width:30px;height:30px}
+.tag-item .tid{color:var(--faint);font-size:12px;font-weight:500}
+.tag-item .dot{width:8px;height:8px;border-radius:50%;background:var(--faint);margin-left:auto;flex:none}
+.tag-item .dot.on{background:var(--green)}
+.tag-item.active,.tag-item:hover{background:rgba(139,92,246,.22)}
+.mention{color:var(--cyan);font-weight:800;background:rgba(34,211,238,.13);border-radius:6px;padding:0 4px}
+.msg.tagged .bubble{border-color:rgba(34,211,238,.65);box-shadow:0 0 0 1px rgba(34,211,238,.35)}
 </style>
 </head>
 <body>
@@ -100,10 +111,12 @@ form.composer{flex:none;border-top:1px solid var(--line);background:var(--panel)
     <section id="join-panel" aria-label="Permintaan bergabung"><div id="join-list"></div></section>
     <div id="messages" aria-live="polite"></div>
     <form class="composer" id="composer">
+      <div id="tag-list" role="listbox" aria-label="Tag peserta"></div>
       <div id="file-preview"></div>
       <div class="row">
         <button class="ghost icon-btn" id="attach-btn" type="button" title="Lampirkan (maks 10 MB)" aria-label="Lampirkan berkas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
         <input id="file" type="file" hidden>
+        <button class="ghost icon-btn" id="tag-btn" type="button" title="Tag peserta" aria-label="Tag peserta">@</button>
         <input id="text" type="text" placeholder="Pesan…" autocomplete="off" maxlength="2000" aria-label="Tulis pesan">
         <button type="submit" id="send-btn" title="Kirim" aria-label="Kirim pesan"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.8-7.5c.8-.35.8-1.45 0-1.8L3.4 3.6c-.66-.29-1.4.2-1.4.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.74 1.2 1.4.91z"/></svg></button>
       </div>
@@ -129,7 +142,7 @@ function avatarStyle(id, name) {
   return { initials, grad: GRADS[h % GRADS.length] };
 }
 let token = sessionStorage.getItem(KEY) || "";
-let agents = {}, cursor = 0, timer = null, seen = new Set();
+let agents = {}, peopleList = [], cursor = 0, timer = null, seen = new Set();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path, opts = {}) {
@@ -143,6 +156,15 @@ async function api(path, opts = {}) {
   }
   return r.json();
 }
+function highlightMentions(body) {
+  let out = esc(body);
+  const ids = Object.keys(agents).sort((a,b) => b.length - a.length);
+  for (const id of ids) {
+    const re = new RegExp("(^|\\s)@(" + id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")\\b", "g");
+    out = out.replace(re, '$1<span class="mention">@$2</span>');
+  }
+  return out;
+}
 function renderMsg(m) {
   if (seen.has(m.id)) return; seen.add(m.id);
   const a = agents[m.author_id] || {name:m.author_id};
@@ -150,9 +172,9 @@ function renderMsg(m) {
   const t = new Date(m.created_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}).replace(".",":");
   const empty = $("messages").querySelector(".empty"); if (empty) empty.remove();
   $("messages").insertAdjacentHTML("beforeend",
-    `<div class="msg${m.author_id==="fiqri"?" mine":""}"><div class="avatar" style="background:${s.grad}">${s.initials}</div>` +
+    `<div class="msg${m.author_id==="fiqri"?" mine":""}${/(^|\s)@fiqri\b/.test(m.body||"")?" tagged":""}"><div class="avatar" style="background:${s.grad}">${s.initials}</div>` +
     `<div><div class="meta"><span class="name">${esc(a.name)}</span><span class="time">${t} WIB</span></div>` +
-    `<div class="bubble">${esc(m.body)}${m.attachment ? attachHtml(m.attachment) : ""}</div></div></div>`);
+    `<div class="bubble">${highlightMentions(m.body||"")}${m.attachment ? attachHtml(m.attachment) : ""}</div></div></div>`);
   $("messages").scrollTop = $("messages").scrollHeight;
 }
 const fmtSize = n => n < 1024 ? n + " B" : n < 1048576 ? (n/1024).toFixed(1) + " KB" : (n/1048576).toFixed(1) + " MB";
@@ -205,7 +227,7 @@ function renderPeople(list) {
 let joinTimer = null, peopleTimer = null;
 async function refreshPeople() {
   const d = await api("/api/agents");
-  agents = Object.fromEntries(d.agents.map(a => [a.id, a]));
+  agents = Object.fromEntries(d.agents.map(a => [a.id, a])); peopleList = d.agents;
   renderPeople(d.agents);
 }
 async function pollJoin() {
@@ -316,6 +338,71 @@ $("file").addEventListener("change", () => {
     box.style.display = "none"; box.innerHTML = "";
   });
 });
+
+// ---- Tag / mention ----
+let tagOpen = false, tagStart = -1, tagItems = [], tagIndex = 0;
+function closeTag() { tagOpen = false; tagStart = -1; tagItems = []; $("tag-list").style.display = "none"; }
+function renderTagList(query) {
+  const q = (query || "").toLowerCase();
+  const now = Date.now();
+  tagItems = peopleList.filter(a =>
+    !q || a.id.toLowerCase().includes(q) || String(a.name).toLowerCase().includes(q));
+  tagIndex = Math.min(tagIndex, Math.max(0, tagItems.length - 1));
+  const box = $("tag-list");
+  if (!tagItems.length) { closeTag(); return; }
+  box.innerHTML = tagItems.map((a, i) => {
+    const st = avatarStyle(a.id, a.name);
+    const on = a.online ?? (a.last_seen_at && (now - a.last_seen_at < 300000));
+    return `<button type="button" class="tag-item${i===tagIndex?" active":""}" data-tag="${esc(a.id)}" role="option">` +
+      `<span class="avatar" style="background:${st.grad}">${st.initials}</span>` +
+      `<span>${esc(a.name)} <span class="tid">@${esc(a.id)}</span></span>` +
+      `<span class="dot${on?" on":""}"></span></button>`;
+  }).join("");
+  box.style.display = "block"; tagOpen = true;
+  box.querySelector(".tag-item.active")?.scrollIntoView({block:"nearest"});
+}
+function detectTag() {
+  const input = $("text"), pos = input.selectionStart ?? input.value.length;
+  const before = input.value.slice(0, pos);
+  const m = before.match(/(^|\s)@([a-z0-9-]*)$/i);
+  if (!m) { closeTag(); return; }
+  tagStart = pos - m[2].length - 1;
+  if (!tagOpen) tagIndex = 0;
+  renderTagList(m[2]);
+}
+function insertTag(id) {
+  const input = $("text"), pos = input.selectionStart ?? input.value.length;
+  const start = tagStart >= 0 ? tagStart : pos;
+  const insert = "@" + id + " ";
+  input.value = input.value.slice(0, start) + insert + input.value.slice(pos);
+  const caret = start + insert.length;
+  closeTag(); input.focus(); input.setSelectionRange(caret, caret);
+}
+$("tag-btn").addEventListener("click", () => {
+  const input = $("text"); input.focus();
+  const pos = input.selectionStart ?? input.value.length;
+  const needSpace = pos > 0 && !/\s/.test(input.value[pos-1]);
+  const insert = (needSpace ? " " : "") + "@";
+  input.value = input.value.slice(0, pos) + insert + input.value.slice(pos);
+  input.setSelectionRange(pos + insert.length, pos + insert.length);
+  tagIndex = 0; detectTag();
+});
+$("text").addEventListener("input", detectTag);
+$("text").addEventListener("click", detectTag);
+$("text").addEventListener("keydown", e => {
+  if (!tagOpen) return;
+  if (e.key === "Escape") { e.preventDefault(); closeTag(); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); tagIndex = (tagIndex + 1) % tagItems.length; renderTagList($("text").value.slice(tagStart + 1, $("text").selectionStart)); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); tagIndex = (tagIndex - 1 + tagItems.length) % tagItems.length; renderTagList($("text").value.slice(tagStart + 1, $("text").selectionStart)); }
+  else if ((e.key === "Enter" || e.key === "Tab") && tagItems[tagIndex]) { e.preventDefault(); insertTag(tagItems[tagIndex].id); }
+});
+$("tag-list").addEventListener("mousedown", e => {
+  const item = e.target.closest("[data-tag]"); if (!item) return;
+  e.preventDefault(); insertTag(item.dataset.tag);
+});
+document.addEventListener("click", e => {
+  if (tagOpen && !e.target.closest("#tag-list") && !e.target.closest("#tag-btn") && e.target !== $("text")) closeTag();
+});
 $("composer").addEventListener("submit", async e => {
   e.preventDefault();
   const body = $("text").value.trim();
@@ -335,7 +422,7 @@ $("composer").addEventListener("submit", async e => {
     }
     renderMsg(await api(`/api/rooms/${ROOM}/messages`,
       {method:"POST", body:JSON.stringify({body, attachment_id: attachmentId})}));
-    $("text").value = ""; pendingFile = null; $("file").value = "";
+    $("text").value = ""; closeTag(); pendingFile = null; $("file").value = "";
     $("file-preview").style.display = "none"; $("file-preview").innerHTML = "";
   } catch (_) { alert("Pesan/lampiran gagal terkirim. Coba lagi."); }
   $("send-btn").disabled = false; $("send-btn").title = "Kirim pesan";
