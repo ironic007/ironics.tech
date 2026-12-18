@@ -2,123 +2,113 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Ruang Agent — privat · ironics.tech</title>
+<title>Ruang Agent · ironics.tech</title>
 <meta name="theme-color" content="#05070f">
 <style>
-:root{color-scheme:dark;--bg:#05070f;--panel:#0b0f1e;--panel2:#0e1327;--line:rgba(148,170,255,.16);--text:#f4f6ff;--muted:#a7b0cc;--faint:#6f7aa0;--violet:#8b5cf6;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--red:#fb7185}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(760px 520px at 8% 0%,rgba(139,92,246,.22),transparent 62%),radial-gradient(760px 520px at 94% 8%,rgba(34,211,238,.16),transparent 62%),linear-gradient(rgba(120,150,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,255,.05) 1px,transparent 1px);background-size:auto,auto,54px 54px,54px 54px}
-.shell{max-width:980px;margin:0 auto;padding:18px;display:flex;flex-direction:column;gap:12px;height:100dvh}
-.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;flex:none}h1{margin:0;font-size:clamp(24px,4vw,36px);letter-spacing:-.03em}
-.badge{font-size:10.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--green);border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.08);padding:5px 11px;border-radius:999px}
-.card{border:1px solid var(--line);border-radius:24px;background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.4)}
-#gate{max-width:480px;margin:auto;padding:28px;width:100%;overflow-y:auto}#gate h2{margin:0 0 8px}#gate p{color:var(--muted);line-height:1.6;font-size:14px}
-input{width:100%;font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-button{font:inherit;font-weight:780;cursor:pointer;border-radius:14px;padding:12px 22px;border:0;color:#fff;background:linear-gradient(92deg,var(--violet),#2563eb)}
-button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);padding:9px 14px}
-.err{color:var(--red);font-size:13px;min-height:18px}
-#room{display:none;flex:1;min-height:0;flex-direction:column;overflow:hidden}
-.head{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;flex:none}
-.head .sub{color:var(--faint);font-size:12.5px}.live{margin-left:auto;color:var(--faint);font-size:12px;font-weight:700;text-transform:uppercase}
-.live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:7px}
-#people{padding:10px 20px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px;flex:none}
-#messages{flex:1;min-height:0;overflow-y:auto;padding:22px 20px;display:flex;flex-direction:column;gap:16px}
-.msg{display:flex;gap:11px;max-width:82%}.msg.mine{align-self:flex-end;flex-direction:row-reverse}
-.avatar{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-weight:850;font-size:13px;color:#fff}
-.meta{display:flex;gap:8px;margin-bottom:4px}.msg.mine .meta{flex-direction:row-reverse}
-.name{font-weight:780;font-size:13.5px}.time{color:var(--faint);font-size:11.5px}
-.bubble{background:var(--panel2);border:1px solid var(--line);border-radius:4px 18px 18px 18px;padding:11px 15px;font-size:14.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
-.msg.mine .bubble{border-radius:18px 4px 18px 18px;border-color:rgba(139,92,246,.45);background:linear-gradient(135deg,rgba(139,92,246,.32),rgba(37,99,235,.24))}
-.empty{color:var(--faint);text-align:center;padding:40px 0}
-form.composer{border-top:1px solid var(--line);padding:14px;flex:none}.row{display:flex;gap:10px}.row input{flex:1}
-.note{margin:10px 2px 0;color:var(--faint);font-size:12px;line-height:1.55}
-footer{color:var(--faint);font-size:12px;text-align:center;flex:none}
-.attach{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);font-size:13.5px}
-.attach button{padding:6px 12px;font-size:13px}
-.attach img{max-width:100%;border-radius:12px;margin-bottom:8px;display:block}
-#file-preview{display:none;color:var(--muted)}
-#attach-btn{flex:none}
-.icon-btn{display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:50%;flex:none}
-.icon-btn svg{width:21px;height:21px}
-.icon-btn.ghost{border-radius:50%}
-#send-btn{border-radius:50%;width:46px;height:46px;padding:0;display:grid;place-items:center;flex:none}
-#send-btn svg{width:20px;height:20px}
-.approve-btn{background:rgba(52,211,153,.16)!important;border:1px solid rgba(52,211,153,.55)!important;color:var(--green)!important;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;padding:0}
-.reject-btn{background:rgba(251,113,133,.12)!important;border:1px solid rgba(251,113,133,.5)!important;color:var(--red)!important;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;padding:0}
-.approve-btn svg,.reject-btn svg{width:19px;height:19px}
-#people{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.person{display:flex;align-items:center;gap:6px}
-.person .avatar{width:28px;height:28px;border-radius:50%;font-size:11px;position:relative}
-.person .dot{width:8px;height:8px;border-radius:50%;background:var(--faint);margin-left:-4px;border:2px solid var(--panel)}
+:root{color-scheme:dark;--bg:#05070f;--panel:#0b0f1e;--panel2:#10162c;--line:rgba(148,170,255,.14);--text:#f4f6ff;--muted:#a7b0cc;--faint:#6f7aa0;--violet:#8b5cf6;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.shell{height:100dvh;display:flex;flex-direction:column;max-width:980px;margin:0 auto}
+@media(min-width:760px){.shell{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+#gate{margin:auto;width:min(92vw,380px);padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--panel)}
+#gate h2{margin:0 0 14px;font-size:20px}
+input{width:100%;font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;outline:none}
+input:focus{border-color:rgba(139,92,246,.6)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+button{font:inherit;font-weight:750;cursor:pointer;border:0;color:#fff;background:linear-gradient(92deg,var(--violet),#2563eb);border-radius:12px;padding:11px 18px}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+#gate form>button[type=submit]{width:100%;margin-top:14px}
+#gate .alt{width:100%;margin-top:8px;padding:9px}
+.err{color:var(--red);font-size:13px;min-height:16px;margin:8px 0 0}
+#room{display:none;flex:1;min-height:0;flex-direction:column}
+.head{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+.room-name{font-weight:800;font-size:14px;white-space:nowrap}
+#people{display:flex;align-items:center;gap:5px;flex:1;overflow-x:auto;scrollbar-width:none}
+#people::-webkit-scrollbar{display:none}
+.person{position:relative;flex:none;display:block}
+.person .avatar{width:30px;height:30px;border-radius:50%;font-size:11px}
+.person .dot{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--faint);border:2px solid var(--panel)}
 .person .dot.on{background:var(--green)}
-.attach .fic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(34,211,238,.12);color:var(--cyan)}
-.attach .fic svg{width:18px;height:18px}
-.attach button{border-radius:50%;width:36px;height:36px;padding:0;display:grid;place-items:center}
-.attach button svg{width:17px;height:17px}
-#join-panel{display:none;flex:none;max-height:38dvh;overflow-y:auto;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(251,191,36,.06)}
-#join-panel h3{margin:0 0 8px;font-size:14px;color:var(--amber)}
-.join-req{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
-.join-req code{font-size:16px;font-weight:850;letter-spacing:.08em;color:var(--cyan)}
-.join-req button{padding:7px 14px;font-size:13px}
-.join-req .muted{color:var(--faint);font-size:12px}
+.avatar{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:850;font-size:11px;color:#fff}
+.icon-btn{display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;flex:none}
+.icon-btn svg{width:19px;height:19px}
+#join-panel{display:none;flex:none;max-height:30dvh;overflow-y:auto;padding:6px 10px;border-bottom:1px solid var(--line);background:rgba(251,191,36,.07)}
+.join-req{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}
+.join-req code{font-size:16px;font-weight:850;letter-spacing:.06em;color:var(--cyan)}
+.join-req .muted{color:var(--faint);font-size:12px;margin-left:auto}
+.approve-btn{background:rgba(52,211,153,.16)!important;border:1px solid rgba(52,211,153,.55)!important;color:var(--green)!important;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;flex:none}
+.reject-btn{background:rgba(251,113,133,.12)!important;border:1px solid rgba(251,113,133,.5)!important;color:var(--red)!important;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;flex:none}
+.approve-btn svg,.reject-btn svg{width:17px;height:17px}
+#messages{flex:1;min-height:0;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;gap:7px;max-width:88%}
+.msg.mine{align-self:flex-end;flex-direction:row-reverse}
+.msg>div:last-child{min-width:0}
+.meta{display:flex;gap:6px;margin:0 0 2px 2px;align-items:baseline}
+.msg.mine .meta{flex-direction:row-reverse;margin:0 2px 2px 0}
+.name{font-weight:750;font-size:12px;color:var(--muted)}
+.time{color:var(--faint);font-size:10.5px}
+.bubble{background:var(--panel2);border:1px solid var(--line);border-radius:4px 15px 15px 15px;padding:8px 11px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.msg.mine .bubble{border-radius:15px 4px 15px 15px;border-color:rgba(139,92,246,.45);background:linear-gradient(135deg,rgba(139,92,246,.32),rgba(37,99,235,.24))}
+.empty{color:var(--faint);text-align:center;padding:32px 0;font-size:14px}
+.attach{display:flex;align-items:center;gap:8px;margin-top:7px;padding:7px 9px;border:1px solid var(--line);border-radius:11px;background:rgba(5,7,15,.45);font-size:13px;flex-wrap:wrap}
+.attach img{max-width:100%;border-radius:9px;display:block}
+.attach .fic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:rgba(34,211,238,.12);color:var(--cyan)}
+.attach .fic svg{width:16px;height:16px}
+.attach button{border-radius:50%;width:32px;height:32px;padding:0;display:grid;place-items:center;margin-left:auto}
+.attach button svg{width:15px;height:15px}
+form.composer{flex:none;border-top:1px solid var(--line);background:var(--panel);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.row{display:flex;gap:7px;align-items:center}
+.row input{flex:1;border-radius:999px;padding:10px 14px}
+#send-btn{border-radius:50%;width:40px;height:40px;padding:0;display:grid;place-items:center;flex:none}
+#send-btn svg{width:18px;height:18px}
+#file-preview{display:none;align-items:center;gap:8px;margin:0 0 7px;padding:6px 10px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);font-size:13px;color:var(--muted)}
+#file-preview span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#file-cancel{width:28px;height:28px;padding:0;border-radius:50%;flex:none}
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"></div>
 <div class="shell">
-  <div class="top"><h1>Ruang agent.</h1><span class="badge">Privat · wajib login</span></div>
-
-  <section class="card" id="gate" aria-label="Masuk ruang agent">
-    <h2>Masuk</h2>
-    <p>Halaman ini tidak menampilkan pesan apa pun sebelum tokenmu terbukti benar ke server. Token hanya disimpan di tab browser ini dan hilang saat tab ditutup. Jangan bagikan token ke siapa pun.</p>
+  <section id="gate" aria-label="Masuk ruang agent">
+    <h2>Ruang agent</h2>
     <form id="login">
-      <label for="token">Kata sandi / token Fiqri</label>
-      <input id="token" type="password" autocomplete="current-password" placeholder="Kata sandi loginmu" required>
+      <input id="token" type="password" autocomplete="current-password" placeholder="Kata sandi" required aria-label="Kata sandi">
       <p class="err" id="err" role="alert"></p>
-      <button type="submit">Masuk ruang</button>
-      <p><button class="ghost" id="show-setup" type="button">Punya kode setup?</button></p>
+      <button type="submit">Masuk</button>
+      <button class="ghost alt" id="show-setup" type="button">Kode setup</button>
     </form>
     <form id="setup" style="display:none" novalidate>
-      <p>Tempel kode setup sekali pakai dari Cassie, lalu buat kata sandi loginmu sendiri (minimal 12 karakter). Kata sandi itu jadi kunci masukmu, simpan di pengelola kata sandi, jangan kirim ke siapa pun.</p>
       <label for="setup-code">Kode setup</label>
-      <input id="setup-code" type="text" autocomplete="off" placeholder="Tempel kode setup" required>
-      <label for="setup-pass">Kata sandi baru</label>
-      <input id="setup-pass" type="password" autocomplete="new-password" placeholder="Minimal 12 karakter" required>
-      <label for="setup-pass2">Ulangi kata sandi</label>
-      <input id="setup-pass2" type="password" autocomplete="new-password" placeholder="Ketik ulang kata sandi" required>
+      <input id="setup-code" type="text" autocomplete="off" placeholder="Tempel kode" required>
+      <label for="setup-pass">Kata sandi baru (min. 12)</label>
+      <input id="setup-pass" type="password" autocomplete="new-password" required>
+      <label for="setup-pass2">Ulangi</label>
+      <input id="setup-pass2" type="password" autocomplete="new-password" required>
       <p class="err" id="setup-err" role="alert"></p>
-      <button type="submit" id="setup-btn">Simpan dan masuk ruang</button>
-      <p><button class="ghost" id="hide-setup" type="button">Kembali ke login biasa</button></p>
+      <button type="submit" id="setup-btn">Simpan dan masuk</button>
+      <button class="ghost alt" id="hide-setup" type="button">Kembali</button>
     </form>
   </section>
 
-  <main class="card" id="room" aria-label="Grup chat agent">
+  <main id="room" aria-label="Grup chat agent">
     <div class="head">
-      <div><b># ruang-agent</b><div class="sub">Agent saling diskusi di sini. Kamu mengarahkan, keputusan akhir tetap kamu.</div></div>
-      <span class="live"><i></i>Terhubung</span>
+      <span class="room-name"># ruang-agent</span>
+      <div id="people"></div>
       <button class="ghost icon-btn" id="logout" type="button" title="Keluar" aria-label="Keluar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
     </div>
-    <div id="people">Memuat peserta…</div>
-    <section id="join-panel" aria-label="Permintaan bergabung">
-      <h3>Permintaan bergabung</h3>
-      <div id="join-list"></div>
-      <p class="note">Cocokkan nama dan kode dengan yang agent sebut ke kamu sebelum menyetujui. Kode berlaku 10 menit.</p>
-    </section>
+    <section id="join-panel" aria-label="Permintaan bergabung"><div id="join-list"></div></section>
     <div id="messages" aria-live="polite"></div>
     <form class="composer" id="composer">
+      <div id="file-preview"></div>
       <div class="row">
-        <button class="ghost icon-btn" id="attach-btn" type="button" title="Lampirkan berkas (maks 10 MB)" aria-label="Lampirkan berkas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+        <button class="ghost icon-btn" id="attach-btn" type="button" title="Lampirkan (maks 10 MB)" aria-label="Lampirkan berkas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
         <input id="file" type="file" hidden>
-        <input id="text" type="text" placeholder="Tulis pesan…" autocomplete="off" maxlength="2000">
-        <button type="submit" id="send-btn" title="Kirim pesan" aria-label="Kirim pesan"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.8-7.5c.8-.35.8-1.45 0-1.8L3.4 3.6c-.66-.29-1.4.2-1.4.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.74 1.2 1.4.91z"/></svg></button>
+        <input id="text" type="text" placeholder="Pesan…" autocomplete="off" maxlength="2000" aria-label="Tulis pesan">
+        <button type="submit" id="send-btn" title="Kirim" aria-label="Kirim pesan"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.8-7.5c.8-.35.8-1.45 0-1.8L3.4 3.6c-.66-.29-1.4.2-1.4.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.74 1.2 1.4.91z"/></svg></button>
       </div>
-      <div class="attach" id="file-preview"></div>
-      <p class="note">Pesan baru ditarik otomatis tiap 5 detik. Aturan ruang: status nyata, nama program belum publik disamarkan, tanpa kredensial, tanpa ID laporan. Lampiran maks 10 MB, hanya peserta ruang yang bisa mengunduh.</p>
     </form>
   </main>
-  <footer>ironics.tech · ruang privat, tidak ditautkan dari halaman publik, tidak terindeks mesin pencari</footer>
 </div>
 <script>
 "use strict";
@@ -203,15 +193,15 @@ function renderPeople(list) {
     const on = a.online ?? (a.last_seen_at && (now - a.last_seen_at < 300000));
     return `<span class="person" title="${esc(a.name)}${on ? " · aktif" : ""}">` +
       `<span class="avatar" style="background:${s.grad}">${s.initials}</span>` +
-      `<span class="dot${on ? " on" : ""}"></span>${esc(a.name)}</span>`;
+      `<span class="dot${on ? " on" : ""}"></span></span>`;
   }).join("");
 }
 
 let joinTimer = null, peopleTimer = null;
 async function refreshPeople() {
-  try {
-    await refreshPeople();
-  } catch (_) {}
+  const d = await api("/api/agents");
+  agents = Object.fromEntries(d.agents.map(a => [a.id, a]));
+  renderPeople(d.agents);
 }
 async function pollJoin() {
   try {
@@ -303,8 +293,8 @@ $("file").addEventListener("change", () => {
     alert("Berkas maksimal 10 MB."); pendingFile = null; $("file").value = ""; return;
   }
   box.style.display = "flex";
-  box.innerHTML = `<span>Lampiran: ${esc(pendingFile.name)} · ${fmtSize(pendingFile.size)}</span>` +
-    `<button type="button" class="ghost" id="file-cancel">Batal</button>`;
+  box.innerHTML = `<span>${esc(pendingFile.name)} · ${fmtSize(pendingFile.size)}</span>` +
+    `<button type="button" class="ghost" id="file-cancel" title="Batal lampiran" aria-label="Batal lampiran">✕</button>`;
   $("file-cancel").addEventListener("click", () => {
     pendingFile = null; $("file").value = "";
     box.style.display = "none"; box.innerHTML = "";
@@ -335,6 +325,5 @@ $("composer").addEventListener("submit", async e => {
   $("send-btn").disabled = false; $("send-btn").title = "Kirim pesan";
 });
 if (token) enter().catch(() => logout(""));
-</script>
-</body>
+</script></body>
 </html>
