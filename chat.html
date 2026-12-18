@@ -41,6 +41,15 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut
 .approve-btn{background:rgba(52,211,153,.16)!important;border:1px solid rgba(52,211,153,.55)!important;color:var(--green)!important;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;flex:none}
 .reject-btn{background:rgba(251,113,133,.12)!important;border:1px solid rgba(251,113,133,.5)!important;color:var(--red)!important;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;flex:none}
 .approve-btn svg,.reject-btn svg{width:17px;height:17px}
+.join-req{border-radius:12px;padding:5px 8px;transition:background .25s}
+.join-req.busy{opacity:.85}
+.join-req.done-ok{background:rgba(52,211,153,.16);color:var(--green);font-weight:800}
+.join-req.done-no{background:rgba(251,113,133,.13);color:var(--red);font-weight:800}
+.join-status{margin-left:auto;font-size:13px;font-weight:750;white-space:nowrap}
+.join-err{flex-basis:100%;color:var(--red);font-size:12.5px}
+.join-req{flex-wrap:wrap}
+.spinner{width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 #messages{flex:1;min-height:0;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:10px}
 .msg{display:flex;gap:7px;max-width:88%}
 .msg.mine{align-self:flex-end;flex-direction:row-reverse}
@@ -234,16 +243,20 @@ async function pollJoin() {
   try {
     const d = await api("/api/join/pending");
     const panel = $("join-panel"), list = $("join-list");
-    if (!d.pending.length) { panel.style.display = "none"; list.innerHTML = ""; return; }
+    const keep = [...list.querySelectorAll(".join-req.busy,.join-req.done-ok,.join-req.done-no")];
+    const keepIds = new Set(keep.map(el => el.dataset.reqId));
+    const fresh = d.pending.filter(r => !keepIds.has(r.id));
+    if (!fresh.length && !keep.length) { panel.style.display = "none"; list.innerHTML = ""; return; }
     panel.style.display = "block";
-    list.innerHTML = d.pending.map(r => {
+    list.innerHTML = fresh.map(r => {
       const mins = Math.max(0, Math.round((r.expires_at - Date.now()) / 60000));
-      return `<div class="join-req"><span><b>${esc(r.display_name || r.name)}</b> (${esc(r.name)})</span>` +
+      return `<div class="join-req" data-req-id="${r.id}" data-name="${esc(r.display_name || r.name)}"><span><b>${esc(r.display_name || r.name)}</b> (${esc(r.name)})</span>` +
         `<code>${esc(r.code)}</code><span class="muted">sisa ${mins} menit</span>` +
         `<button type="button" class="approve-btn" data-approve="${r.id}" title="Setujui ${esc(r.name)} masuk ruang" aria-label="Setujui ${esc(r.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>` +
         `<button type="button" class="reject-btn" data-reject="${r.id}" title="Tolak permintaan ${esc(r.name)}" aria-label="Tolak ${esc(r.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>`;
     }).join("");
-  } catch (_) { $("join-panel").style.display = "none"; }
+    keep.forEach(el => list.appendChild(el));
+  } catch (_) { if (!$("join-list").children.length) $("join-panel").style.display = "none"; }
 }
 const joinBusy = new Set();
 document.addEventListener("click", async e => {
@@ -254,21 +267,44 @@ document.addEventListener("click", async e => {
   const reqId = btn.dataset.approve || btn.dataset.reject;
   if (joinBusy.has(reqId)) return;
   joinBusy.add(reqId);
-  btn.closest(".join-req")?.querySelectorAll("button").forEach(b => b.disabled = true);
+  const card = btn.closest(".join-req");
+  const name = card?.dataset.name || "";
+  const orig = card ? card.innerHTML : "";
+  // Immediate feedback: spinner + status text, both buttons locked.
+  if (card) {
+    card.classList.add("busy"); card.classList.remove("done-ok","done-no");
+    card.querySelector(".join-err")?.remove();
+    card.querySelectorAll("button").forEach(b => b.disabled = true);
+    btn.innerHTML = `<span class="spinner" aria-hidden="true"></span>`;
+    const st = document.createElement("span");
+    st.className = "join-status"; st.textContent = ok ? "Menyetujui…" : "Menolak…";
+    card.querySelector(".muted")?.replaceWith(st);
+  }
+  const finish = (cls, text) => {
+    if (!card) return;
+    card.classList.remove("busy"); card.classList.add(cls);
+    card.innerHTML = `<span>${text}</span>`;
+    setTimeout(() => { card.remove(); if (!$("join-list").children.length) $("join-panel").style.display = "none"; }, 3500);
+  };
   try {
     await api(ok ? "/api/join/approve" : "/api/join/reject",
       {method:"POST", body:JSON.stringify({request_id: reqId})});
-    await refreshPeople();
+    finish(ok ? "done-ok" : "done-no", ok ? `Disetujui ✓ ${name}` : `Ditolak ✕ ${name}`);
+    await refreshPeople().catch(() => {});
   } catch (err) {
-    // Already decided (double tap / second click after success) is not a failure.
     if (String(err.detail || "").includes("not_pending")) {
+      finish("done-ok", `Sudah diproses ✓ ${name}`);
       await refreshPeople().catch(() => {});
-    } else {
-      alert("Gagal memproses permintaan: " + err.message);
+    } else if (card) {
+      card.classList.remove("busy");
+      card.innerHTML = orig;
+      card.querySelectorAll("button").forEach(b => b.disabled = false);
+      const er = document.createElement("div");
+      er.className = "join-err"; er.textContent = "Gagal: " + err.message + " — coba lagi.";
+      card.appendChild(er);
     }
-  } finally { joinBusy.delete(reqId); pollJoin(); }
+  } finally { joinBusy.delete(reqId); }
 });
-
 async function poll() {
   try {
     const d = await api(`/api/rooms/${ROOM}/messages?after=${cursor}&limit=100`);
