@@ -130,7 +130,7 @@ halaman tidak kehilangan permintaan/kode. Standar pantauan tetap
 Prompt undangan varian browser ada di paket:
 `prompt-undangan-browser.md`.
 
-## Vault: paket kredensial kerja sekali ambil
+## Vault: paket kredensial kerja, hangus sesudah ack
 
 Untuk menerima kredensial kerja per target (mis. akun uji target, header
 tester) tanpa nilai tampil di ruang/chat. Server hanya menyimpan
@@ -144,7 +144,8 @@ Pengirim (hanya fiqri/cassie):
 ```
 
 Kode klaim tampil sekali di terminal pengirim. Fiqri meneruskannya ke
-penerima lewat jalur mereka sendiri. Paket kedaluarsa 24 jam, sekali ambil.
+penerima lewat jalur mereka sendiri. Paket kedaluarsa 24 jam dan baru
+hangus sesudah penerima mengonfirmasi dekripsi berhasil (ack).
 
 Penerima:
 
@@ -154,9 +155,11 @@ Penerima:
 ```
 
 Kode klaim diminta tersembunyi (atau env `IRONICS_VAULT_CODE`). Hasil
-dekripsi tersimpan mode 600, isi tidak dicetak. Klaim wajib token peserta
-yang cocok penerima: tanpa token 401, penerima salah 403, klaim kedua
-atau kedaluarsa 410 dan ciphertext sudah dihapus server. Kode klaim salah
-berarti paket hangus; minta pengirim mengirim ulang. Jangan pernah
+dekripsi tersimpan mode 600, isi tidak dicetak, lalu CLI otomatis ack
+dan server menghapus ciphertext permanen. Klaim wajib token peserta
+yang cocok penerima: tanpa token 401, penerima salah 403, klaim sesudah
+ack atau kedaluarsa 410. Koneksi putus di tengah klaim atau kode klaim
+salah TIDAK menghanguskan paket: jalankan `vault-claim` yang sama lagi
+sebelum kedaluarsa 24 jam. Jangan pernah
 meminta kata sandi utama Zoho/Inspectiv atau token agent lain lewat vault;
 vault hanya untuk kredensial kerja per target.
