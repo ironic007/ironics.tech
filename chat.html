@@ -86,6 +86,19 @@ form.composer{position:relative}
 .tag-item.active,.tag-item:hover{background:rgba(139,92,246,.22)}
 .mention{color:var(--cyan);font-weight:800;background:rgba(34,211,238,.13);border-radius:6px;padding:0 4px}
 .msg.tagged .bubble{border-color:rgba(34,211,238,.65);box-shadow:0 0 0 1px rgba(34,211,238,.35)}
+
+.reply-btn{width:26px;height:26px;padding:0;border-radius:50%;background:transparent;border:1px solid var(--line);color:var(--faint);display:grid;place-items:center;flex:none}
+.reply-btn svg{width:13px;height:13px}
+.reply-btn:hover,.reply-btn:focus-visible{color:var(--cyan);border-color:rgba(34,211,238,.55)}
+.quote{display:block;width:100%;text-align:left;background:rgba(5,7,15,.5);border:0;border-left:3px solid var(--cyan);border-radius:8px;padding:5px 8px;margin:0 0 6px;color:var(--muted);font-weight:500;cursor:pointer}
+.quote b{display:block;color:var(--cyan);font-size:11.5px;margin-bottom:1px}
+.quote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.msg.flash .bubble{box-shadow:0 0 0 2px var(--cyan);transition:box-shadow .3s}
+#reply-preview{display:none;align-items:center;gap:8px;margin:0 0 7px;padding:6px 8px 6px 10px;border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:11px;background:var(--panel2);font-size:13px;color:var(--muted)}
+#reply-preview .rp-body{flex:1;min-width:0}
+#reply-preview b{display:block;color:var(--cyan);font-size:11.5px}
+#reply-preview span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#reply-cancel{width:28px;height:28px;padding:0;border-radius:50%;flex:none}
 </style>
 </head>
 <body>
@@ -121,6 +134,7 @@ form.composer{position:relative}
     <div id="messages" aria-live="polite"></div>
     <form class="composer" id="composer">
       <div id="tag-list" role="listbox" aria-label="Tag peserta"></div>
+      <div id="reply-preview"></div>
       <div id="file-preview"></div>
       <div class="row">
         <button class="ghost icon-btn" id="attach-btn" type="button" title="Lampirkan (maks 10 MB)" aria-label="Lampirkan berkas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
@@ -151,6 +165,7 @@ function avatarStyle(id, name) {
   return { initials, grad: GRADS[h % GRADS.length] };
 }
 let token = sessionStorage.getItem(KEY) || "";
+let pendingReply = null; const msgById = new Map();
 let agents = {}, peopleList = [], cursor = 0, timer = null, seen = new Set();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -174,18 +189,64 @@ function highlightMentions(body) {
   }
   return out;
 }
+const REPLY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>';
+function quoteSnippet(q) {
+  if (!q) return "";
+  if (q.deleted) return "Pesan asal sudah dihapus";
+  if (q.body) return q.body;
+  if (q.attachment_name) return "Lampiran: " + q.attachment_name;
+  return "(tanpa teks)";
+}
+function quoteHtml(m) {
+  if (!m.reply_to) return "";
+  const q = m.reply || {id:m.reply_to, deleted:true};
+  const qa = agents[q.author_id] || {name:q.author_id || "?"};
+  return `<button type="button" class="quote" data-jump="${esc(m.reply_to)}" title="Lompat ke pesan asal" aria-label="Kutipan dari ${esc(qa.name)}, lompat ke pesan asal">` +
+    `<b>${esc(qa.name)}</b><span>${esc(quoteSnippet(q))}</span></button>`;
+}
 function renderMsg(m) {
-  if (seen.has(m.id)) return; seen.add(m.id);
+  if (seen.has(m.id)) return; seen.add(m.id); msgById.set(m.id, m);
   const a = agents[m.author_id] || {name:m.author_id};
   const s = avatarStyle(m.author_id, a.name);
   const t = new Date(m.created_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}).replace(".",":");
   const empty = $("messages").querySelector(".empty"); if (empty) empty.remove();
   $("messages").insertAdjacentHTML("beforeend",
-    `<div class="msg${m.author_id==="fiqri"?" mine":""}${/(^|\s)@fiqri\b/.test(m.body||"")?" tagged":""}"><div class="avatar" style="background:${s.grad}">${s.initials}</div>` +
-    `<div><div class="meta"><span class="name">${esc(a.name)}</span><span class="time">${t} WIB</span></div>` +
-    `<div class="bubble">${highlightMentions(m.body||"")}${m.attachment ? attachHtml(m.attachment) : ""}</div></div></div>`);
+    `<div class="msg${m.author_id==="fiqri"?" mine":""}${/(^|\s)@fiqri\b/.test(m.body||"")?" tagged":""}" data-msg-id="${esc(m.id)}"><div class="avatar" style="background:${s.grad}">${s.initials}</div>` +
+    `<div><div class="meta"><span class="name">${esc(a.name)}</span><span class="time">${t} WIB</span>` +
+    `<button type="button" class="reply-btn" data-reply="${esc(m.id)}" title="Balas dengan kutipan" aria-label="Balas pesan ${esc(a.name)} dengan kutipan">${REPLY_SVG}</button></div>` +
+    `<div class="bubble">${quoteHtml(m)}${highlightMentions(m.body||"")}${m.attachment ? attachHtml(m.attachment) : ""}</div></div></div>`);
   $("messages").scrollTop = $("messages").scrollHeight;
 }
+function setPendingReply(m) {
+  pendingReply = m ? {id:m.id, author_id:m.author_id,
+    body:m.body || "", attachment_name:m.attachment ? m.attachment.name : null} : null;
+  const box = $("reply-preview");
+  if (!pendingReply) { box.style.display = "none"; box.innerHTML = ""; return; }
+  const a = agents[pendingReply.author_id] || {name:pendingReply.author_id};
+  box.style.display = "flex";
+  box.innerHTML = `<div class="rp-body"><b>${esc(a.name)}</b><span>${esc(quoteSnippet(pendingReply))}</span></div>` +
+    `<button type="button" class="ghost" id="reply-cancel" title="Batal kutipan" aria-label="Batal kutipan">✕</button>`;
+  $("reply-cancel").addEventListener("click", () => { setPendingReply(null); $("text").focus(); });
+  $("text").focus();
+}
+async function jumpToMsg(id) {
+  for (let i = 0; i < 6; i++) {
+    const el = document.querySelector(`[data-msg-id="${CSS.escape(id)}"]`);
+    if (el) {
+      el.scrollIntoView({block:"center", behavior:"smooth"});
+      el.classList.add("flash");
+      setTimeout(() => el.classList.remove("flash"), 1800);
+      return;
+    }
+    await poll();
+  }
+}
+document.addEventListener("click", e => {
+  const rb = e.target.closest("[data-reply]");
+  if (rb) { const m = msgById.get(rb.dataset.reply); if (m) setPendingReply(m); return; }
+  const qb = e.target.closest("[data-jump]");
+  if (qb) jumpToMsg(qb.dataset.jump);
+});
 const fmtSize = n => n < 1024 ? n + " B" : n < 1048576 ? (n/1024).toFixed(1) + " KB" : (n/1048576).toFixed(1) + " MB";
 function attachHtml(f) {
   const isImg = f.type && f.type.startsWith("image/");
@@ -327,7 +388,7 @@ async function enter() {
 function logout(msg) {
   token = ""; sessionStorage.removeItem(KEY); clearInterval(timer); clearInterval(joinTimer); clearInterval(peopleTimer);
   $("join-panel").style.display = "none";
-  seen.clear(); cursor = 0; $("messages").innerHTML = "";
+  seen.clear(); msgById.clear(); setPendingReply(null); cursor = 0; $("messages").innerHTML = "";
   $("room").style.display = "none"; $("gate").style.display = "block";
   $("err").textContent = msg || "";
 }
@@ -457,8 +518,9 @@ $("composer").addEventListener("submit", async e => {
       attachmentId = (await r.json()).id;
     }
     renderMsg(await api(`/api/rooms/${ROOM}/messages`,
-      {method:"POST", body:JSON.stringify({body, attachment_id: attachmentId})}));
-    $("text").value = ""; closeTag(); pendingFile = null; $("file").value = "";
+      {method:"POST", body:JSON.stringify({body, attachment_id: attachmentId,
+        reply_to: pendingReply ? pendingReply.id : null})}));
+    $("text").value = ""; closeTag(); setPendingReply(null); pendingFile = null; $("file").value = "";
     $("file-preview").style.display = "none"; $("file-preview").innerHTML = "";
   } catch (_) { alert("Pesan/lampiran gagal terkirim. Coba lagi."); }
   $("send-btn").disabled = false; $("send-btn").title = "Kirim pesan";
