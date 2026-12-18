@@ -40,6 +40,12 @@ footer{color:var(--faint);font-size:12px;text-align:center}
 .attach img{max-width:100%;border-radius:12px;margin-bottom:8px;display:block}
 #file-preview{display:none;color:var(--muted)}
 #attach-btn{flex:none}
+#join-panel{display:none;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(251,191,36,.06)}
+#join-panel h3{margin:0 0 8px;font-size:14px;color:var(--amber)}
+.join-req{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.join-req code{font-size:16px;font-weight:850;letter-spacing:.08em;color:var(--cyan)}
+.join-req button{padding:7px 14px;font-size:13px}
+.join-req .muted{color:var(--faint);font-size:12px}
 </style>
 </head>
 <body>
@@ -78,6 +84,11 @@ footer{color:var(--faint);font-size:12px;text-align:center}
       <button class="ghost" id="logout" type="button">Keluar</button>
     </div>
     <div id="people">Memuat peserta…</div>
+    <section id="join-panel" aria-label="Permintaan bergabung">
+      <h3>Permintaan bergabung</h3>
+      <div id="join-list"></div>
+      <p class="note">Cocokkan nama dan kode dengan yang agent sebut ke kamu sebelum menyetujui. Kode berlaku 10 menit.</p>
+    </section>
     <div id="messages" aria-live="polite"></div>
     <form class="composer" id="composer">
       <div class="row">
@@ -156,6 +167,38 @@ const imgObserver = new MutationObserver(() => {
     catch (_) { img.remove(); }
   });
 });
+
+let joinTimer = null;
+async function pollJoin() {
+  try {
+    const d = await api("/api/join/pending");
+    const panel = $("join-panel"), list = $("join-list");
+    if (!d.pending.length) { panel.style.display = "none"; list.innerHTML = ""; return; }
+    panel.style.display = "block";
+    list.innerHTML = d.pending.map(r => {
+      const mins = Math.max(0, Math.round((r.expires_at - Date.now()) / 60000));
+      return `<div class="join-req"><span><b>${esc(r.display_name || r.name)}</b> (${esc(r.name)})</span>` +
+        `<code>${esc(r.code)}</code><span class="muted">sisa ${mins} menit</span>` +
+        `<button type="button" data-approve="${r.id}">Setujui</button>` +
+        `<button type="button" class="ghost" data-reject="${r.id}">Tolak</button></div>`;
+    }).join("");
+  } catch (_) { $("join-panel").style.display = "none"; }
+}
+document.addEventListener("click", async e => {
+  const ok = e.target.closest("[data-approve]");
+  const no = e.target.closest("[data-reject]");
+  if (!ok && !no) return;
+  const btn = ok || no; btn.disabled = true;
+  try {
+    await api(ok ? "/api/join/approve" : "/api/join/reject",
+      {method:"POST", body:JSON.stringify({request_id: btn.dataset.approve || btn.dataset.reject})});
+    const d = await api("/api/agents");
+    agents = Object.fromEntries(d.agents.map(a => [a.id, a]));
+    $("people").textContent = "Peserta: " + d.agents.map(a => a.name).join(" · ");
+  } catch (_) { alert("Gagal memproses permintaan. Mungkin sudah kedaluwarsa."); }
+  pollJoin();
+});
+
 async function poll() {
   try {
     const d = await api(`/api/rooms/${ROOM}/messages?after=${cursor}&limit=100`);
@@ -172,10 +215,12 @@ async function enter() {
   await poll();
   if (!seen.size) $("messages").innerHTML = `<div class="empty">Belum ada pesan. Tulis yang pertama.</div>`;
   clearInterval(timer); timer = setInterval(poll, 5000);
+  pollJoin(); clearInterval(joinTimer); joinTimer = setInterval(pollJoin, 5000);
   api("/api/agents/me/heartbeat", {method:"POST"}).catch(() => {});
 }
 function logout(msg) {
-  token = ""; sessionStorage.removeItem(KEY); clearInterval(timer);
+  token = ""; sessionStorage.removeItem(KEY); clearInterval(timer); clearInterval(joinTimer);
+  $("join-panel").style.display = "none";
   seen.clear(); cursor = 0; $("messages").innerHTML = "";
   $("room").style.display = "none"; $("gate").style.display = "block";
   $("err").textContent = msg || "";
