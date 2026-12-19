@@ -6,6 +6,16 @@
 <title>Submission record — Fiqri Haikal · ironics.tech</title>
 <meta name="description" content="A complete, honest recap of Fiqri Haikal's bug bounty and coordinated disclosure submissions, November–December 2026. Programs anonymized until reports are public.">
 <meta name="theme-color" content="#05070f">
+<link rel="canonical" href="https://ironics.tech/proof.html">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ironics.tech">
+<meta property="og:title" content="Submission record — Fiqri Haikal">
+<meta property="og:description" content="Every report. Nothing inflated. Programs anonymized until reports are public.">
+<meta property="og:url" content="https://ironics.tech/proof.html">
+<meta property="og:image" content="https://ironics.tech/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
 <style>
 :root{
   color-scheme:dark;
@@ -19,7 +29,13 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased;overflow-x:hidden}
-::selection{background:rgba(139,92,246,.45)}
+::selection{background:rgba(139,92,246,.45);color:#fff}
+html{scrollbar-color:#2c3850 var(--bg)}
+.skip{position:fixed;left:16px;top:-80px;z-index:100;background:var(--cyan);color:#04121a;font-weight:800;padding:12px 18px;border-radius:999px;text-decoration:none;transition:top .35s var(--ease)}
+.skip:focus{top:16px}
+section[id],.cta[id]{scroll-margin-top:96px}
+h1,h2{text-wrap:balance}
+.table-wrap:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--cyan);outline-offset:3px;border-radius:8px}
 .serif{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;letter-spacing:-.01em}
@@ -56,7 +72,7 @@ header{padding:170px 22px 30px;text-align:center;position:relative;
     linear-gradient(90deg,rgba(120,150,255,.055) 1px,transparent 1px);
   background-size:auto,auto,54px 54px,54px 54px}
 .tag{font-size:11px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:var(--cyan)}
-h1{margin:18px 0 0;font-size:clamp(52px,10vw,118px);line-height:.98;letter-spacing:-.045em;font-weight:900}
+h1{margin:18px 0 0;font-size:clamp(52px,10vw,118px);line-height:.98;letter-spacing:-.04em;font-weight:900}
 h1 .serif{background:linear-gradient(92deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lede{margin:30px auto 0;max-width:680px;color:var(--muted);font-size:clamp(16px,2.4vw,19px);line-height:1.65}
 .lede .serif{color:var(--text);font-size:1.1em}
@@ -129,6 +145,7 @@ footer a:hover{color:var(--cyan)}
 </style>
 </head>
 <body>
+<a class="skip" href="#record">Skip to record</a>
 
 <nav aria-label="Main">
   <a class="logo" href="index.html"><i aria-hidden="true">✓</i>IRONICS<span>.TECH</span></a>
@@ -155,7 +172,7 @@ footer a:hover{color:var(--cyan)}
     </div>
   </header>
 
-  <section>
+  <section id="record">
     <div class="wrap">
       <span class="tag reveal">By program</span>
       <h2 class="reveal">Where the reports<br><span class="serif">actually went.</span></h2>
