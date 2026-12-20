@@ -243,7 +243,7 @@ const GRADS = ["linear-gradient(135deg,#8b5cf6,#2563eb)","linear-gradient(135deg
 "linear-gradient(135deg,#14b8a6,#2563eb)","linear-gradient(135deg,#a3e635,#059669)"];
 const FINE = matchMedia("(pointer:fine)").matches;
 let token = sessionStorage.getItem(KEY) || "";
-let agents = [], cards = [], registry = [], me = null, editing = null, timer = null;
+let agents = [], cards = [], registry = [], me = null, editing = null, timer = null, hbTimer = null;
 let ownerFilter = "", activeStage = "jalan", firstRender = true;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>\"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -467,25 +467,32 @@ $("btn-cancel").onclick = () => $("card-dialog").close();
 $("btn-new").onclick = () => openDialog(null);
 $("btn-registry").onclick = () => $("registry-wrap").classList.toggle("show");
 $("search").oninput = render;
-$("btn-out").onclick = () => { token = ""; sessionStorage.removeItem(KEY); clearInterval(timer); location.reload(); };
+$("btn-out").onclick = () => { token = ""; sessionStorage.removeItem(KEY); clearInterval(timer); clearInterval(hbTimer); location.reload(); };
 
 async function enter() {
   await api("/api/agents/me/heartbeat", {method:"POST", body:"{}"}).then(d => me = d.agent_id);
   await load();
   $("login").style.display = "none";
-  clearInterval(timer);
+  clearInterval(timer); clearInterval(hbTimer);
   timer = setInterval(async () => {
-    try {
-      await api("/api/agents/me/heartbeat", {method:"POST", body:"{}"});
-      if (!$("card-dialog").open) await load();
-    } catch (_) {}
+    if (document.hidden) return;
+    try { if (!$("card-dialog").open) await load(); } catch (_) {}
   }, 5000);
+  hbTimer = setInterval(async () => {
+    if (document.hidden) return;
+    try { await api("/api/agents/me/heartbeat", {method:"POST", body:"{}"}); } catch (_) {}
+  }, 60000);
 }
 $("login-form").addEventListener("submit", async e => {
   e.preventDefault();
   token = $("token").value.trim();
   try { await enter(); sessionStorage.setItem(KEY, token); $("token").value = ""; }
   catch (_) { $("login-err").textContent = "Token ditolak."; token = ""; }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !token) return;
+  api("/api/agents/me/heartbeat", {method:"POST", body:"{}"}).catch(() => {});
+  if (!$("card-dialog").open) load().catch(() => {});
 });
 if (token) enter().catch(() => { token = ""; sessionStorage.removeItem(KEY); });
 </script>
