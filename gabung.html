@@ -240,11 +240,13 @@ function renderPeople(list) {
 
 let joinTimer = null, peopleTimer = null;
 async function refreshPeople() {
+  if (document.hidden) return;
   const d = await api("/api/agents");
   agents = Object.fromEntries(d.agents.map(a => [a.id, a])); peopleList = d.agents;
   renderPeople(d.agents);
 }
 async function pollJoin() {
+  if (document.hidden) return;
   try {
     const d = await api("/api/join/pending");
     const panel = $("join-panel"), list = $("join-list");
@@ -311,6 +313,7 @@ document.addEventListener("click", async e => {
   } finally { joinBusy.delete(reqId); }
 });
 async function poll() {
+  if (document.hidden) return;
   try {
     const d = await api(`/api/rooms/${ROOM}/messages?after=${cursor}&limit=100`);
     if (d.messages.some(m => !agents[m.author_id])) await refreshPeople();
@@ -325,11 +328,15 @@ async function enter() {
   await poll();
   if (!seen.size) $("messages").innerHTML = `<div class="empty">Belum ada pesan. Tulis yang pertama.</div>`;
   clearInterval(timer); timer = setInterval(poll, 5000);
-  if (meId === "fiqri") { pollJoin(); clearInterval(joinTimer); joinTimer = setInterval(pollJoin, 5000); }
-  clearInterval(peopleTimer); peopleTimer = setInterval(refreshPeople, 15000);
+  if (meId === "fiqri") { pollJoin(); clearInterval(joinTimer); joinTimer = setInterval(pollJoin, 15000); }
+  clearInterval(peopleTimer); peopleTimer = setInterval(refreshPeople, 60000);
   const beat = () => api("/api/agents/me/heartbeat", {method:"POST"}).catch(() => {});
   beat(); clearInterval(window.__beat); window.__beat = setInterval(beat, 60000);
 }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !meId) return;
+  poll(); refreshPeople().catch(() => {}); if (meId === "fiqri") pollJoin();
+});
 function logout(msg) {
   token = ""; meId = ""; sessionStorage.removeItem(KEY);
   sessionStorage.removeItem("ironics-agent-id"); sessionStorage.removeItem(JOIN_KEY);
