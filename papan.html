@@ -477,7 +477,7 @@ async function enter() {
   timer = setInterval(async () => {
     if (document.hidden) return;
     try { if (!$("card-dialog").open) await load(); } catch (_) {}
-  }, 5000);
+  }, 30000);
   hbTimer = setInterval(async () => {
     if (document.hidden) return;
     try { await api("/api/agents/me/heartbeat", {method:"POST", body:"{}"}); } catch (_) {}
